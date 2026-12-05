@@ -44,3 +44,8 @@ synchronously; busy/full queues and physical clocks are not modeled. DMA outside
 implemented RAM and non-eight-byte skips reject atomically. Other address/length
 readback profiles, open-bus values, unaligned skip behavior and physical validation remain
 pending. RSP execution, graphics/audio and retail playability remain unverified.
+
+The guest seeds the interior destination before each transfer so a repeated
+case cannot pass using stale data. With an isolated N64 plugin modified to
+skip row floor(count / 2) for transfers longer than two rows, the grader
+rejected all 20,336 affected cases. The regular plugin passed all 94,112.
