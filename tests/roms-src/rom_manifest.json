@@ -21929,7 +21929,7 @@
       "rom_variant": "veloce",
       "sha256": "f735c41d46f598f6bf53d6a48c8a1bcc4c24134753f4574505dddf477e6d40d8",
       "source_repo": "tests/roms-src/n64/ai_pcm/build.py",
-      "source_sha": "0f6754a539c443c274ceeb05b693808e16bc70f058385b313bcc39f9c0cf731c",
+      "source_sha": "8251c5da980057d00f3477e0c95fff193ae3e63f7383168be9ae2473b2127496",
       "source_type": "original",
       "suite": "ai_pcm"
     },
