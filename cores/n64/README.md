@@ -104,7 +104,7 @@ selects EPC and clears EXL. MTC0 writes to EPC/ErrorEPC sign-extend their word.
 Pending device levels can re-enter after ERET until acknowledged.
 
 The original [interrupt ROM](../../tests/roms-src/n64/interrupts/README.md)
-matched **65,536/65,536 cases** (524,288 guest values) across software/SI/timer
+matched **77,824/77,824 cases** (524,288 guest values) across software/SI/timer
 requests, MI masks, all 256 CPU masks and all IE/EXL/ERL states. Separate component
 tests cover all eight logical requests, both BD contexts and both BEV vectors:
 **2,097,152 gates**. IP3–IP6 are injected only for those CPU tests; their hardware
@@ -429,9 +429,10 @@ The [control ROM](../../tests/roms-src/n64/sp_controls/README.md) matches
 **196,608 cases / 1,572,864 guest values**: every 4,096 writable status/interrupt
 seed, twelve command pairs and all four commands per pair. Captures include
 status, MI interrupt levels, semaphore, PC and CPU Cause. The
-[DMA ROM](../../tests/roms-src/n64/sp_dma/README.md) matches **65,536 cases /
-589,824 guest values**, both directions/banks, four start boundaries and every
-12-bit raw length. An executed mutation, every captured field mutation and
+[DMA ROM](../../tests/roms-src/n64/sp_dma/README.md) matches **77,824 cases /
+700,416 guest values**, both directions/banks, four start boundaries and every
+12-bit raw length for single rows, plus all row counts with eight-byte rows
+and three aligned skips. An executed mutation, every captured field mutation and
 seven malformed streams reject in each corpus. The component checks every
 transferred byte and surrounding bank/RAM guards, all 256 counts × 512 aligned
 strides through both directions, cache staleness, interrupt delivery/ERET,
@@ -1191,7 +1192,7 @@ Hardware crash timing and partial crash writes are ungraded; the functional
 engine rejects these profiles before any write. Four-bit fills are blocked.
 
 The new original `rdp_fill_pipeline` corpus enumerates **294,912 input patterns**
-and grades **589,824 rows / 6,488,064 actual 64-bit words**. All 12,288 safe low
+and grades **700,416 rows / 6,488,064 actual 64-bit words**. All 12,288 safe low
 16-bit modes, CI8/RGBA16/RGBA32, RDRAM/wrapping DMEM and four geometry profiles
 are covered. Two ordered 11-word rows per pattern contain color/depth pixels,
 three guards and actual CURRENT/STATUS/MI state. An independently executed
@@ -2468,7 +2469,7 @@ pending. These tests establish CPU/DMA/EBUS metadata for a bounded profile.
 
 The new original
 [hidden RDRAM ROM](https://github.com/jshojan/veloce/tree/main/tests/roms-src/n64/hidden_rdram)
-passes **65,536 cases / 589,824 actual RAM/register observations**. An independent
+passes **65,536 cases / 700,416 actual RAM/register observations**. An independent
 per-byte host oracle grades ordinary data and hidden reads after four store
 widths in ordinary/EBUS modes. A helper executes from SP DMEM while EBUS is
 active. The 256-case control passes; its separately executed capture mutant

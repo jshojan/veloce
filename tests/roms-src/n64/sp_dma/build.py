@@ -70,7 +70,9 @@ class Program:
 def build(short=False,wrong_length=False):
     p=Program();p.data[:4]=bytes.fromhex("80371240");p.data[8:12]=bytes.fromhex("80000400")
     p.data[0x20:0x34]=b"VELOCE SP DMA ROM   ";p.data[0x34:0x3c]=b"V64HB001"
-    lengths=16 if short else 4096;cases=lengths*2*2*4
+    lengths=16 if short else 4096
+    row_counts=(2,256) if short else range(1,257)
+    cases=(lengths+len(row_counts)*3)*2*2*4
     p.i(15,0,30,0xbff0);p.i(15,0,24,0xa404)
     p.address(16,"cases");p.i(15,0,17,cases>>16);p.i(13,17,17,cases&65535)
     # Initialize full RAM/source and both SP banks with repeating byte ramps.
@@ -96,14 +98,14 @@ def build(short=False,wrong_length=False):
     p.i(15,0,25,0xa400);p.i(12,19,8,0x1ff8);p.r(0x21,25,8,25)
     p.i(15,0,26,0xa070)
     p.branch(4,18,0,"to_sp")
-    p.i(36,26,27,0);p.r(0x21,26,21,26);p.i(36,26,28,-1);p.branch(4,0,0,"captured")
+    p.i(36,26,27,0);p.i(39,16,8,16);p.r(0x21,26,8,26);p.i(36,26,28,-1);p.branch(4,0,0,"captured")
     p.mark("to_sp");p.i(36,25,27,0);p.i(12,19,25,4096);p.i(12,23,26,4095);p.i(9,26,26,-1);p.i(12,26,26,4095)
     p.r(0x25,25,26,25);p.i(15,0,26,0xa400);p.r(0x21,26,25,25);p.i(36,25,28,0)
     p.mark("captured");p.puts("row")
     for reg in (27,28,23):p.r(0x25,reg,0,5);p.jump(3,"hex")
     for offset in (4,8,12,16,20,24):p.i(39,24,5,offset);p.jump(3,"hex")
     p.i(9,0,8,10);p.i(40,30,8,0)
-    p.i(9,16,16,16);p.i(9,17,17,-1);p.branch(5,17,0,"sample")
+    p.i(9,16,16,20);p.i(9,17,17,-1);p.branch(5,17,0,"sample")
     p.puts("complete");p.i(43,30,0,4);p.mark("halt");p.branch(4,0,0,"halt")
     # Leaf output routines preserve all observed source/result registers.
     p.mark("puts")
@@ -136,7 +138,12 @@ def build(short=False,wrong_length=False):
         for bank in (0,4096):
             for start in (0,8,4080,4088):
                 for raw in range(lengths):
-                    p.word(direction);p.word(bank+start+7);p.word(raw);p.word((raw//8+1)*8)
+                    p.word(direction);p.word(bank+start+7);p.word(raw);p.word((raw//8+1)*8);p.word((raw//8+1)*8)
+                for rows in row_counts:
+                    for skip in (0,8,16):
+                        p.word(direction);p.word(bank+start+7)
+                        p.word((skip<<20)|((rows-1)<<12))
+                        p.word(rows*8);p.word(rows*8+(rows-1)*skip)
     p.string("header",f"VELOCE 1 n64 sp_dma\nBEGIN data cases={cases} words=9\n")
     p.string("row","REG r=");p.string("complete",f"LOG complete cases={cases}\nEND observations_complete\n")
     while len(p.data)&3:p.data.append(0)
