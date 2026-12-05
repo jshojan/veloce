@@ -48,3 +48,9 @@ lose sample codes and fail the oracle.
 A third playback run lets the FIFO become empty at the same boundary
 and waits across several sample clocks before submitting the next buffer.
 The recorded ramp verifies that the carry survives the empty interval.
+
+The three-buffer variant shortens the carried buffer by eight bytes.
+It queues a final descriptor for the remaining two stereo samples
+while the carried buffer is active. The carried buffer ends off the
+boundary, so the final descriptor must use its programmed address.
+The PCM oracle checks that the complete ramp still plays in order.

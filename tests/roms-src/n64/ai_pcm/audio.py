@@ -53,6 +53,8 @@ def main():
     require(carry['status']=='pass',json.dumps(carry))
     late,_=grade('pcm-carry-after-empty',build(carry=True,late_enqueue=True))
     require(late['status']=='pass',json.dumps(late))
+    third,_=grade('pcm-carry-once',build(carry=True,third_buffer=True))
+    require(third['status']=='pass',json.dumps(third))
     double_carry,_=grade('pcm-double-carry',build(carry=True,wrong_address=True))
     require(double_carry['status']=='fail' and double_carry['distinct_codes']<65536,
             'incorrect queued address escaped')
