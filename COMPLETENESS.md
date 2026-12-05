@@ -455,9 +455,9 @@ original ROMs reproduce; CI/CD remains disabled.
 The [original SP controls](tests/roms-src/n64/sp_controls/README.md) match
 196,608 cases / 1,572,864 guest values over every writable status/interrupt
 seed, all twelve command pairs and four command states. The
-[original SP DMA](tests/roms-src/n64/sp_dma/README.md) matches 77,824 cases /
-700,416 guest values across every raw length, both directions/banks and four
-wrap boundaries, plus all row counts with eight-byte rows and three aligned skips. Executed mutations, all field mutations and seven malformed
+[original SP DMA](tests/roms-src/n64/sp_dma/README.md) matches 94,112 cases /
+847,008 guest values across every raw length, both directions/banks and four
+wrap boundaries, plus all row counts with eight-byte rows and three aligned skips, and every remaining aligned skip at 2 and 256 rows. Executed mutations, all field mutations and seven malformed
 streams reject per corpus. Component evidence checks full DMA bytes/guards,
 262,144 count/stride transfers, PC/semaphore masks, CPU interrupt delivery/ERET,
 cache staleness, states, reset and the loaded shared plugin. SP components pass

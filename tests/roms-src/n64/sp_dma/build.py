@@ -72,7 +72,8 @@ def build(short=False,wrong_length=False):
     p.data[0x20:0x34]=b"VELOCE SP DMA ROM   ";p.data[0x34:0x3c]=b"V64HB001"
     lengths=16 if short else 4096
     row_counts=(2,256) if short else range(1,257)
-    cases=(lengths+len(row_counts)*3)*2*2*4
+    extra_strides=(4080,4088) if short else range(24,4096,8)
+    cases=(lengths+len(row_counts)*3+2*len(extra_strides))*2*2*4
     p.i(15,0,30,0xbff0);p.i(15,0,24,0xa404)
     p.address(16,"cases");p.i(15,0,17,cases>>16);p.i(13,17,17,cases&65535)
     # Initialize full RAM/source and both SP banks with repeating byte ramps.
@@ -90,6 +91,11 @@ def build(short=False,wrong_length=False):
     p.mark("sources_ready")
     # Reset pointers every transfer; low source/destination bits deliberately nonzero.
     p.i(43,24,19,0);p.i(15,0,8,0x70);p.i(13,8,8,7);p.i(43,24,8,4)
+    # Seed the last source byte for RAM-to-SP, including far stride endpoints.
+    p.branch(5,18,0,"issue_dma")
+    p.i(39,16,8,16);p.i(9,8,8,-1)
+    p.i(15,0,9,0xa070);p.r(0x21,9,8,9);p.i(40,9,8,0)
+    p.mark("issue_dma")
     if wrong_length:p.i(14,20,20,8)
     p.r(0x21,24,18,22);p.i(43,22,20,8)
     p.i(39,24,23,0) # actual bank-wrapped final pointer
@@ -141,6 +147,11 @@ def build(short=False,wrong_length=False):
                     p.word(direction);p.word(bank+start+7);p.word(raw);p.word((raw//8+1)*8);p.word((raw//8+1)*8)
                 for rows in row_counts:
                     for skip in (0,8,16):
+                        p.word(direction);p.word(bank+start+7)
+                        p.word((skip<<20)|((rows-1)<<12))
+                        p.word(rows*8);p.word(rows*8+(rows-1)*skip)
+                for rows in (2,256):
+                    for skip in extra_strides:
                         p.word(direction);p.word(bank+start+7)
                         p.word((skip<<20)|((rows-1)<<12))
                         p.word(rows*8);p.word(rows*8+(rows-1)*skip)

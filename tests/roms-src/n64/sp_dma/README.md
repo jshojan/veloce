@@ -6,14 +6,16 @@ byte ramps (with a distinct IMEM pattern), writes SP transfer registers and
 captures actual first/last bytes, final SP and RDRAM pointers, both length aliases, status, full and busy into
 register-output files. Guest code contains no expected data or pass verdict.
 
-All **77,824/77,824 cases** match **700,416 guest values**. The 65,536 single-row cases cover both directions ×
+All **94,112/94,112 cases** match **847,008 guest values**. The 65,536 single-row cases cover both directions ×
 both SP banks × start offsets 0, 8, 4080 and 4088 × every 12-bit raw length.
-The remaining 12,288 cases cover all 256 row counts for eight-byte rows
+Another 12,288 cases cover all 256 row counts for eight-byte rows
 and skips of 0, 8, and 16 bytes across the same directions, banks, and starts.
+A further 16,288 cases cover the remaining aligned skips at 2 and 256 rows.
+The ROM checks endpoints and register readback for these combinations.
 Source/destination low address bits are deliberately nonzero. Lengths round up
 to eight-byte multiples; bank crossing wraps within the selected 4 KiB bank.
 The host oracle uses arithmetic independently of the core and assembler helpers.
-An executed length-bit mutation fails all 352 reduced cases. Nine field mutations
+An executed length-bit mutation fails all 416 reduced cases. Nine field mutations
 fail one row each, and seven invalid streams produce ERROR. Strict identity,
 domain, width, count, completion and trailer checks reject incomplete output.
 Raw observations and reports remain under `build/artifacts/owned/n64_sp_dma/`;
