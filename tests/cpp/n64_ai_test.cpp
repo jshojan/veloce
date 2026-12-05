@@ -67,6 +67,21 @@ int main(int argc,char** argv) {
     for(unsigned reg=0;reg<6;++reg) {uint64_t v=99;require(!m.read(address(reg)+1,4,v) && v==99 && !m.write(address(reg)+1,4,0),"AI alignment");}
     // Production buffered and callback paths must return identical samples/states.
     emulator_test::LoadedCore buffered(argv[1],rom),streamed(argv[1],rom);std::vector<float> stream;
+    // A restored ring can begin at its last stereo pair and wrap to zero.
+    m.reset();
+    m.audio_head=n64::Machine::audio_capacity-1;
+    m.audio_count=2;
+    m.audio_samples[m.audio_samples.size()-2]=0x8000;
+    m.audio_samples.back()=0x7fff;
+    m.audio_samples[0]=0xffff;
+    m.audio_samples[1]=0x4000;
+    require(m.save(state) && buffered.plugin->load_state(state),"load wrapped audio ring");
+    const auto wrapped=buffered.plugin->get_audio();
+    const float expected_wrap[]={-1.0f,32767.0f/32768.0f,-1.0f/32768.0f,0.5f};
+    require(wrapped.sample_count==2 && wrapped.samples &&
+            std::equal(std::begin(expected_wrap),std::end(expected_wrap),wrapped.samples),
+            "wrapped audio ring order or conversion");
+    buffered.plugin->reset();
     streamed.plugin->set_audio_callback([&](const float* samples,size_t pairs,int rate) {require(rate==48000,"stream rate");stream.insert(stream.end(),samples,samples+pairs*2);});
     bool finished=false;uint64_t pairs=0;
     for(unsigned frame=0;frame<4000;++frame) {

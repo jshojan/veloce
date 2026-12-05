@@ -60,3 +60,8 @@ boundary. It crosses several boundaries during playback and ends eight
 bytes past another. The second half of the ramp lives in a separate
 buffer, so the complete output verifies that crossing alone does not
 add an offset to the next programmed address.
+
+The plugin converts host PCM in contiguous spans on either side of the ring
+wrap. The AI component test restores a ring with distinct stereo pairs on
+both sides of the wrap and checks their order and signed conversion through
+the plugin API.
