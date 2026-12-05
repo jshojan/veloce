@@ -54,3 +54,9 @@ It queues a final descriptor for the remaining two stereo samples
 while the carried buffer is active. The carried buffer ends off the
 boundary, so the final descriptor must use its programmed address.
 The PCM oracle checks that the complete ramp still plays in order.
+
+The crossing control starts the first buffer eight bytes past an 8 KiB
+boundary. It crosses several boundaries during playback and ends eight
+bytes past another. The second half of the ramp lives in a separate
+buffer, so the complete output verifies that crossing alone does not
+add an offset to the next programmed address.

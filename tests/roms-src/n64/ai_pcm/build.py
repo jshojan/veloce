@@ -67,7 +67,7 @@ class Program:
                 self.data[position:position + 4] = (ins | ((target >> 2) & 0x03ffffff)).to_bytes(4, "big")
 
 
-def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_address=False,late_enqueue=False,third_buffer=False):
+def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_address=False,late_enqueue=False,third_buffer=False,separate_buffer=False):
     p=Program();p.data[:4]=bytes.fromhex("80371240");p.data[8:12]=bytes.fromhex("80000400")
     p.data[0x20:0x34]=b"VELOCE AI ROM       ";p.data[0x34:0x3c]=b"V64HB001"
     p.i(15,0,30,0xbff0);p.i(15,0,24,0xa450);p.i(15,0,25,0xa430)
@@ -75,10 +75,10 @@ def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_ad
     if carry and short:
         raise ValueError("carry profile requires the full sample ramp")
     start=0x700000 if carry else 0x700008
-    queued=start+length+(8192 if wrong_address else 0)
+    queued=start+length+(8192 if wrong_address or separate_buffer else 0)
     p.i(9,0,8,32);p.i(43,25,8,12);p.i(9,0,8,1023);p.i(43,24,8,16);p.i(9,0,8,15);p.i(43,24,8,20)
     p.address(16,"samples");p.i(15,0,17,0xa070);p.i(13,17,17,start&65535);p.i(15,0,18,(samples*4)>>16);p.i(13,18,18,(samples*4)&65535)
-    if carry:
+    if carry or separate_buffer:
         # Copy the first half, reserve an 8 KiB gap, then copy the rest.
         p.i(15,0,18,length>>16);p.i(13,18,18,length&65535)
         p.mark("copy_first")
