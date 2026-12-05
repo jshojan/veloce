@@ -20,13 +20,15 @@ def expected(rom,short=False):
                     busy=0x40000000 if queued else 0;full=0x80000001 if queued==2 else 0
                     next_count=min(2,queued+1)
                     next_status=enabled*0x2000000+0x40000000+(0x80000001 if next_count==2 else 0)
+                    promoted=(second if queued==2 else 24) if queued else 0
                     yield(length,enabled*0x2000000+(0x40000000 if length else 0),first_irq,
                           front,enabled*0x2000000+busy+full,4 if queued else 0,front,front,front,front,1024 if queued and mask else 0,
-                          front or 24,next_status,0 if queued else 4)
+                          front or 24,next_status,0 if queued else 4,
+                          promoted,0x02000000+(0x40000000 if promoted else 0),4 if promoted else 0)
 
 def evaluate(path,rom,short=False):
     cases=128 if short else 2048
-    words=14
+    words=17
     width=8
     report=dict(status="error",suite=SUITE,expected_cases=cases,observed_cases=0,graded_cases=0,mismatches=0,examples=[],rom_sha256=hashlib.sha256(rom).hexdigest(),result_file=str(path))
     try:
@@ -72,7 +74,7 @@ def main():
     bad,_=grade("executed-mutant",badrom,True)
     require(bad["status"]=="fail" and bad["mismatches"]==128,"executed mutant escaped")
     content=path.read_text();row=next(line for line in content.splitlines() if line.startswith("REG r="))
-    words=14
+    words=17
     width=8
     for field in range(words):
         n=6+field*width;changed=row[:n]+format(int(row[n:n+width],16)^1,f"0{width}x")+row[n+width:]

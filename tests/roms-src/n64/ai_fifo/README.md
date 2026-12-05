@@ -5,7 +5,7 @@ firmware or commercial bytes. Guest instructions write the audio-interface
 registers and stream actual register observations into a host-owned file. There
 are no expected results or pass verdicts in the cartridge.
 
-All **2,048/2,048 cases** match **28,672 guest values**: raw lengths 0–255 ×
+All **2,048/2,048 cases** match **34,816 guest values**: raw lengths 0–255 ×
 DMA enable clear/set × MI mask clear/set × a second buffer absent/present.
 Each row captures length, selected status fields, MI source, all four write-only
 length mirrors and CPU Cause. Reserved high bits are supplied to length/control
@@ -15,7 +15,7 @@ entire independent length/address/rate/queue product. The component separately
 checks every 18-bit length and aligned 24-bit address field.
 
 The independent host oracle uses arithmetic rather than CPU or assembler field
-helpers. An executed length mutation fails all 128 reduced cases. Fourteen field
+helpers. An executed length mutation fails all 128 reduced cases. Seventeen field
 mutations each fail one row; seven malformed streams produce ERROR. Identity,
 domain, count, widths, completion and trailer validation reject incomplete output.
 Raw files/reports are under `build/artifacts/owned/n64_ai_fifo/`; source/image
@@ -38,5 +38,9 @@ After the initial captures, the guest acknowledges the AI interrupt and
 writes a third length. It records the resulting front length, selected
 status fields, and MI source. This covers a new buffer starting on an
 empty FIFO, a second buffer being queued, and a write while both slots
-are occupied. The capture precedes draining, so eventual playback of the
-queued buffer is outside this register observation.
+are occupied. The guest then acknowledges the interrupt again and starts DMA. For a full
+FIFO it waits for FULL to clear and captures the promoted buffer length,
+status and reasserted MI interrupt. For a single buffer it waits for BUSY
+to clear and checks that no new interrupt arrives. These observations cover
+FIFO transitions in the functional model. PCM content and physical timing
+are outside this check.
