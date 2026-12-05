@@ -95,6 +95,9 @@ def build(short=False,wrong_length=False):
     p.branch(5,18,0,"issue_dma")
     p.i(39,16,8,16);p.i(9,8,8,-1)
     p.i(15,0,9,0xa070);p.r(0x21,9,8,9);p.i(40,9,8,0)
+    # Use a distinct marker at the interior source byte.
+    p.i(39,16,8,24);p.i(15,0,9,0xa070);p.r(0x21,9,8,9)
+    p.i(9,0,8,0xa5);p.i(40,9,8,0)
     p.mark("issue_dma")
     if wrong_length:p.i(14,20,20,8)
     p.r(0x21,24,18,22);p.i(43,22,20,8)
@@ -107,11 +110,19 @@ def build(short=False,wrong_length=False):
     p.i(36,26,27,0);p.i(39,16,8,16);p.r(0x21,26,8,26);p.i(36,26,28,-1);p.branch(4,0,0,"captured")
     p.mark("to_sp");p.i(36,25,27,0);p.i(12,19,25,4096);p.i(12,23,26,4095);p.i(9,26,26,-1);p.i(12,26,26,4095)
     p.r(0x25,25,26,25);p.i(15,0,26,0xa400);p.r(0x21,26,25,25);p.i(36,25,28,0)
-    p.mark("captured");p.puts("row")
-    for reg in (27,28,23):p.r(0x25,reg,0,5);p.jump(3,"hex")
+    p.mark("captured")
+    p.branch(4,18,0,"interior_sp")
+    p.i(39,16,8,24);p.i(15,0,9,0xa070);p.r(0x21,9,8,9)
+    p.i(36,9,29,0);p.branch(4,0,0,"emit")
+    p.mark("interior_sp")
+    p.i(39,16,8,20);p.r(0x21,19,8,8);p.i(9,8,8,-7);p.i(12,8,8,4095)
+    p.i(12,19,9,4096);p.r(0x25,8,9,8);p.i(15,0,9,0xa400)
+    p.r(0x21,9,8,9);p.i(36,9,29,0)
+    p.mark("emit");p.puts("row")
+    for reg in (27,28,29,23):p.r(0x25,reg,0,5);p.jump(3,"hex")
     for offset in (4,8,12,16,20,24):p.i(39,24,5,offset);p.jump(3,"hex")
     p.i(9,0,8,10);p.i(40,30,8,0)
-    p.i(9,16,16,20);p.i(9,17,17,-1);p.branch(5,17,0,"sample")
+    p.i(9,16,16,28);p.i(9,17,17,-1);p.branch(5,17,0,"sample")
     p.puts("complete");p.i(43,30,0,4);p.mark("halt");p.branch(4,0,0,"halt")
     # Leaf output routines preserve all observed source/result registers.
     p.mark("puts")
@@ -145,17 +156,20 @@ def build(short=False,wrong_length=False):
             for start in (0,8,4080,4088):
                 for raw in range(lengths):
                     p.word(direction);p.word(bank+start+7);p.word(raw);p.word((raw//8+1)*8);p.word((raw//8+1)*8)
+                    p.word((raw//8+1)*4);p.word((raw//8+1)*4)
                 for rows in row_counts:
                     for skip in (0,8,16):
                         p.word(direction);p.word(bank+start+7)
                         p.word((skip<<20)|((rows-1)<<12))
                         p.word(rows*8);p.word(rows*8+(rows-1)*skip)
+                        p.word((rows//2)*8+3);p.word((rows//2)*(8+skip)+3)
                 for rows in (2,256):
                     for skip in extra_strides:
                         p.word(direction);p.word(bank+start+7)
                         p.word((skip<<20)|((rows-1)<<12))
                         p.word(rows*8);p.word(rows*8+(rows-1)*skip)
-    p.string("header",f"VELOCE 1 n64 sp_dma\nBEGIN data cases={cases} words=9\n")
+                        p.word((rows//2)*8+3);p.word((rows//2)*(8+skip)+3)
+    p.string("header",f"VELOCE 1 n64 sp_dma\nBEGIN data cases={cases} words=10\n")
     p.string("row","REG r=");p.string("complete",f"LOG complete cases={cases}\nEND observations_complete\n")
     while len(p.data)&3:p.data.append(0)
     p.resolve();return bytes(p.data)

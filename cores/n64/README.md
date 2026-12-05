@@ -430,7 +430,7 @@ The [control ROM](../../tests/roms-src/n64/sp_controls/README.md) matches
 seed, twelve command pairs and all four commands per pair. Captures include
 status, MI interrupt levels, semaphore, PC and CPU Cause. The
 [DMA ROM](../../tests/roms-src/n64/sp_dma/README.md) matches **94,112 cases /
-847,008 guest values**, both directions/banks, four start boundaries and every
+941,120 guest values**, both directions/banks, four start boundaries and every
 12-bit raw length for single rows, plus all row counts with eight-byte rows
 and three aligned skips. It also covers the remaining aligned skips at 2 and
 256 rows. An executed mutation, every captured field mutation and
