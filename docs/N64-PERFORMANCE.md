@@ -755,3 +755,9 @@ the plugin API in addition to the complete saved states from the timed
 runs. Rebuild the `retail_core_probe` target before running the benchmark
 with this version of the script. Compare fingerprints on the same host
 because the probe hashes the native pixel and sample representations.
+
+Use `--input-script path/to/script.txt` to benchmark a controller sequence.
+Each line contains an absolute quantum in decimal and a port-zero input word
+in hexadecimal without a prefix. The most recent transition remains active
+when resuming from a checkpoint. The benchmark reuses the same script in the
+timed pairs and output verification and records its SHA-256 in the report.
