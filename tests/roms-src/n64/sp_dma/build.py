@@ -91,13 +91,22 @@ def build(short=False,wrong_length=False):
     p.mark("sources_ready")
     # Reset pointers every transfer; low source/destination bits deliberately nonzero.
     p.i(43,24,19,0);p.i(15,0,8,0x70);p.i(13,8,8,7);p.i(43,24,8,4)
-    # Seed the last source byte for RAM-to-SP, including far stride endpoints.
-    p.branch(5,18,0,"issue_dma")
+    # Poison the interior destination before every transfer. A skipped row
+    # must remain detectable even if the preceding case copied the same byte.
+    p.i(39,16,8,24);p.i(15,0,9,0xa070);p.r(0x21,9,8,9)
+    p.branch(4,18,0,"seed_to_sp")
+    p.i(39,16,8,20);p.r(0x21,19,8,8);p.i(9,8,8,-7);p.i(12,8,8,4095)
+    p.i(12,19,10,4096);p.r(0x25,8,10,8);p.i(15,0,10,0xa400)
+    p.r(0x21,10,8,10);p.i(36,10,8,0);p.i(14,8,8,255)
+    p.i(40,9,8,0);p.branch(4,0,0,"issue_dma")
+    p.mark("seed_to_sp")
+    p.i(9,0,8,0xa5);p.i(40,9,8,0)
+    p.i(39,16,8,20);p.r(0x21,19,8,8);p.i(9,8,8,-7);p.i(12,8,8,4095)
+    p.i(12,19,9,4096);p.r(0x25,8,9,8);p.i(15,0,9,0xa400)
+    p.r(0x21,9,8,9);p.i(40,9,0,0)
+    # Seed the last source byte, including far stride endpoints.
     p.i(39,16,8,16);p.i(9,8,8,-1)
     p.i(15,0,9,0xa070);p.r(0x21,9,8,9);p.i(40,9,8,0)
-    # Use a distinct marker at the interior source byte.
-    p.i(39,16,8,24);p.i(15,0,9,0xa070);p.r(0x21,9,8,9)
-    p.i(9,0,8,0xa5);p.i(40,9,8,0)
     p.mark("issue_dma")
     if wrong_length:p.i(14,20,20,8)
     p.r(0x21,24,18,22);p.i(43,22,20,8)
