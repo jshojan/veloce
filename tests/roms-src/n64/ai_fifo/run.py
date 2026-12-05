@@ -45,7 +45,12 @@ def evaluate(path,rom,short=False):
             require(f.readline()==f"VELOCE 1 n64 {SUITE}\n","wrong suite")
             require(f.readline()==f"BEGIN data cases={cases} words={words}\n","wrong domain")
             for index,want in enumerate(expected(rom,short)):
-                row=f.readline();require(re.fullmatch(r"REG r=[0-9a-f]{"+str(words*width)+r"}\n",row),"missing/malformed row")
+                row=f.readline()
+                require(not row.startswith("LOG timeout stage="),row.strip())
+                if not re.fullmatch(r"REG r=[0-9a-f]{"+str(words*width)+r"}\n",row):
+                    diagnostic=f.readline()
+                    require(not diagnostic.startswith("LOG timeout stage="),diagnostic.strip())
+                require(re.fullmatch(r"REG r=[0-9a-f]{"+str(words*width)+r"}\n",row),"missing/malformed row")
                 got=tuple(int(row[n:n+width],16) for n in range(6,6+words*width,width))
                 report["observed_cases"]+=1;report["graded_cases"]+=1
                 if got!=want:
@@ -81,6 +86,9 @@ def main():
     badrom=build(short=True,wrong_length=True)
     bad,_=grade("executed-mutant",badrom,True)
     require(bad["status"]=="fail" and bad["mismatches"]==128,"executed mutant escaped")
+    stalled,_=grade("stalled-final",build(short=True,stall_final=True),True)
+    require(stalled["status"]=="error" and stalled.get("detail")=="LOG timeout stage=wait_final",
+            "stalled FIFO did not terminate at the final drain")
     content=path.read_text();row=next(line for line in content.splitlines() if line.startswith("REG r="))
     words=24
     width=8
