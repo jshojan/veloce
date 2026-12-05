@@ -66,11 +66,14 @@ def run(emulator,image,result):
     env=os.environ.copy()
     for key in ("INPUT","INPUT_FILE","DEBUG","TRACE","TRACE_FILE","VELOCE_TEST_RESETS"):env.pop(key,None)
     env.update(HEADLESS="1",FRAMES="50000",VELOCE_TEST_OUT=str(result.resolve()),VELOCE_TEST_EXIT="1")
-    p=subprocess.run([str(emulator.resolve()),str(image.resolve())],cwd=ROOT,env=env,capture_output=True,text=True,timeout=600)
+    emulator=emulator.resolve()
+    p=subprocess.run([str(emulator),str(image.resolve())],cwd=emulator.parent,env=env,capture_output=True,text=True,timeout=600)
     require(p.returncode==0,p.stdout+p.stderr);result.with_suffix(".log").write_text(p.stdout+p.stderr)
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--emulator",type=Path,default=ROOT/"build/bin/veloce");parser.add_argument("--artifacts",type=Path,default=ROOT/f"build/artifacts/owned/n64_{SUITE}")
+    parser.add_argument("--skip-middle-row-mutant",type=Path,
+                        help="Isolated frontend with an N64 core that skips row count//2 for counts above two")
     args=parser.parse_args();args.artifacts.mkdir(parents=True,exist_ok=True)
     def grade(name,rom,short=False,content=None):
         image=args.artifacts/(name+".z64");result=args.artifacts/(name+".result")
@@ -79,6 +82,15 @@ def main():
         report=evaluate(result,rom,short);(args.artifacts/(name+".json")).write_text(json.dumps(report,indent=2)+"\n");return report,result
     rom=build();require(rom==(HERE/(SUITE+".z64")).read_bytes(),"archive differs")
     baseline,path=grade(SUITE,rom);require(baseline["status"]=="pass",json.dumps(baseline))
+    if args.skip_middle_row_mutant:
+        result=args.artifacts/"skip-middle-row-mutant.result"
+        run(args.skip_middle_row_mutant,args.artifacts/(SUITE+".z64"),result)
+        report=evaluate(result,rom)
+        result.with_suffix(".json").write_text(json.dumps(report,indent=2)+"\n")
+        affected=(254*3+509)*16
+        require(report["status"]=="fail" and report["mismatches"]==affected,
+                "middle-row fault did not produce the expected mismatch count")
+        print(f"N64 {SUITE}: rejected middle-row fault in {affected} cases")
     short=build(short=True)
     control,path=grade("control",short,True);require(control["status"]=="pass",json.dumps(control))
     badrom=build(short=True,wrong_length=True)

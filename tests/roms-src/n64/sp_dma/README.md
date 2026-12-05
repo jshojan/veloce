@@ -49,3 +49,9 @@ The guest seeds the interior destination before each transfer so a repeated
 case cannot pass using stale data. With an isolated N64 plugin modified to
 skip row floor(count / 2) for transfers longer than two rows, the grader
 rejected all 20,336 affected cases. The regular plugin passed all 94,112.
+
+Pass `--skip-middle-row-mutant /path/to/isolated/bin/veloce` to check the
+same fault again. Put the modified N64 plugin in that frontend's sibling
+`cores/` directory. The runner starts each frontend in its own binary
+directory, saves the mutant's raw output and JSON verdict separately, and
+requires the expected 20,336 mismatches.
