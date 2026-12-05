@@ -114,9 +114,17 @@ def build(short=False,wrong_length=False,stall_final=False):
     p.i(43,24,0,8) # Freeze DMA while printing the captured registers.
     p.puts("row")
     for reg in (19,20,21,22,23,26,27,28,29,14,15,10,11,12):p.r(0x25,reg,0,5);p.jump(3,"hex")
+    # Leave the sample clock running at its fastest setting with DMA off.
+    p.i(43,24,0,16)
+    p.i(9,0,8,1024)
+    p.mark("paused_clocks");p.i(9,8,8,-1);p.branch(5,8,0,"paused_clocks")
+    p.i(39,24,19,4);p.i(39,24,20,12);p.r(0x24,20,18,20)
+    p.i(39,25,21,8)
+    for reg in (19,20,21):p.r(0x25,reg,0,5);p.jump(3,"hex")
+    # Restore a slow rate before enabling DMA so the promotion is observable.
+    p.i(9,0,8,127);p.i(43,24,8,16)
     # Acknowledge the enqueue IRQ, then let the front buffer finish.
     p.i(43,24,0,12);p.i(9,0,8,1);p.i(43,24,8,8)
-    p.i(9,0,8,127);p.i(43,24,8,16)
     p.r(2,rt=11,rd=8,sa=31);p.branch(5,8,0,"start_wait_front")
     p.i(43,24,0,16)
     poll_start("wait_empty");p.i(39,24,20,12)
@@ -177,7 +185,7 @@ def build(short=False,wrong_length=False,stall_final=False):
             for second in (0,16):
                 for raw in lengths:
                     p.word(0xfffffffe|enabled);p.word(32 if mask else 16);p.word(0xfffc0000|raw);p.word(second)
-    p.string("header",f"VELOCE 1 n64 ai_fifo\nBEGIN data cases={cases} words=24\n")
+    p.string("header",f"VELOCE 1 n64 ai_fifo\nBEGIN data cases={cases} words=27\n")
     p.string("row","REG r=");p.string("complete",f"LOG complete cases={cases}\nEND observations_complete\n")
     for label in ("drain","wait_empty","wait_front","wait_final"):
         p.string(label+"_timeout",f"LOG timeout stage={label}\n")

@@ -475,7 +475,7 @@ milestone is claimed.
 ## N64 AI audio evidence
 
 The [FIFO ROM](tests/roms-src/n64/ai_fifo/README.md) matches 2,304 cases /
-55,296 guest values. The [PCM ROM](tests/roms-src/n64/ai_pcm/README.md)
+62,208 guest values. The [PCM ROM](tests/roms-src/n64/ai_pcm/README.md)
 matches nine guest FIFO/IRQ captures; the production plugin outputs 66,169 stereo
 pairs covering all 65,536 signed sample values per channel to register files.
 Independent host oracles reject executed mutations and malformed streams.

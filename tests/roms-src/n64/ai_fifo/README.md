@@ -5,7 +5,7 @@ firmware or commercial bytes. Guest instructions write the audio-interface
 registers and stream actual register observations into a host-owned file. There
 are no expected results or pass verdicts in the cartridge.
 
-All **2,304/2,304 cases** match **55,296 guest values**: raw lengths 0–255 and 32 upper boundary values ×
+All **2,304/2,304 cases** match **62,208 guest values**: raw lengths 0–255 and 32 upper boundary values ×
 DMA enable clear/set × MI mask clear/set × a second buffer absent/present.
 Each row captures length, selected status fields, MI source, all four write-only
 length mirrors and CPU Cause. Reserved high bits are supplied to length/control
@@ -15,7 +15,7 @@ entire independent length/address/rate/queue product. The component separately
 checks every 18-bit length and aligned 24-bit address field.
 
 The independent host oracle uses arithmetic rather than CPU or assembler field
-helpers. An executed length mutation fails all 128 reduced cases. Twenty-four field
+helpers. An executed length mutation fails all 128 reduced cases. Twenty-seven field
 mutations each fail one row; seven malformed streams produce ERROR. Identity,
 domain, count, widths, completion and trailer validation reject incomplete output.
 Raw files/reports are under `build/artifacts/owned/n64_ai_fifo/`; source/image
@@ -58,3 +58,8 @@ Each FIFO poll has a guest-side iteration limit. If the FIFO stalls, the
 ROM writes a stage-specific diagnostic to the result file and terminates.
 The runner exercises this by disabling sample advancement with a buffer
 still queued and requiring the final-drain timeout diagnostic.
+
+With a buffer pending, the guest disables DMA, sets the DAC divider to
+zero, and waits through 1,024 loop iterations. It captures LENGTH,
+selected STATUS bits, and the MI source before resuming DMA. This checks
+that a running sample clock does not advance the disabled transfer.
