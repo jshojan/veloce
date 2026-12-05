@@ -771,3 +771,17 @@ against an explicit lane table. In five CPU-pinned pairs of 60 SM64 fields
 with stick input, median paired throughput was 0.997× and two pairs were
 faster. Saved states and video and audio fingerprints matched. The trial
 was reverted because the workload showed no speed gain.
+
+### SP DMA block copy trial
+
+The trial split each DMA row into at most two contiguous copies, wrapping at
+the end of the selected 4 KiB SP bank. The SP component gate passed 65,536
+bytewise cases and 262,144 row-count and stride cases. The original SP DMA
+ROM passed all 65,536 register-output rows and rejected the executed capture
+mutant. A synthetic run of 500,000 wrapping 4 KiB transfers measured 0.916 s
+before and 0.031 s after by median wall time, with matching checksums.
+
+With scripted SM64 input, median paired throughput was 0.953× across five
+60-field pairs and 1.004× across five 120-field pairs. Saved states and video
+and audio fingerprints matched in both comparisons. The conflicting gameplay
+results did not justify shipping the trial.
