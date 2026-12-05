@@ -53,3 +53,8 @@ After acknowledging the promotion interrupt, the guest resumes DMA and
 waits for the final buffer to finish. It captures LENGTH, selected STATUS
 bits, MI source, and CPU Cause to check that the FIFO drains without
 reasserting the interrupt.
+
+Each FIFO poll has a guest-side iteration limit. If the FIFO stalls, the
+ROM writes a stage-specific diagnostic to the result file and terminates.
+The runner exercises this by disabling sample advancement with a buffer
+still queued and requiring the final-drain timeout diagnostic.

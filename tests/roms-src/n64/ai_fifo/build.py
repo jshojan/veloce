@@ -67,7 +67,7 @@ class Program:
                 self.data[position:position + 4] = (ins | ((target >> 2) & 0x03ffffff)).to_bytes(4, "big")
 
 
-def build(short=False,wrong_length=False):
+def build(short=False,wrong_length=False,stall_final=False):
     p=Program();p.data[:4]=bytes.fromhex("80371240");p.data[8:12]=bytes.fromhex("80000400")
     p.data[0x20:0x34]=b"VELOCE AI ROM       ";p.data[0x34:0x3c]=b"V64HB001"
     p.i(15,0,30,0xbff0);p.i(15,0,24,0xa450);p.i(15,0,25,0xa430)
@@ -79,9 +79,24 @@ def build(short=False,wrong_length=False):
     cases=len(lengths)*8
     p.address(16,"cases");p.i(9,0,17,cases)
     p.i(15,0,18,0xc200);p.i(13,18,18,1) # Score FULL/BUSY/ENABLE; physical clock fields unscored.
+    # At the promotion DAC setting, a maximum buffer consumes fewer than
+    # 16 million CPU attempts. Bound each polling loop independently.
+    def poll_start(label):
+        p.i(15,0,7,64)
+        p.mark(label)
+
+    def poll_repeat(label):
+        p.branch(4,8,0,label+"_done")
+        p.i(9,7,7,-1)
+        p.branch(5,7,0,label)
+        p.i(9,0,8,10);p.i(40,30,8,0)
+        p.puts(label+"_timeout")
+        p.jump(2,"finish")
+        p.mark(label+"_done")
+
     p.puts("header");p.mark("sample")
     p.i(9,0,8,1);p.i(43,24,8,8);p.i(9,0,8,15);p.i(43,24,8,20);p.i(43,24,0,16)
-    p.mark("drain");p.i(39,24,8,12);p.i(15,0,9,0x4000);p.r(0x24,8,9,8);p.branch(5,8,0,"drain")
+    poll_start("drain");p.i(39,24,8,12);p.i(15,0,9,0x4000);p.r(0x24,8,9,8);poll_repeat("drain")
     p.i(43,24,0,12);p.i(39,16,8,0);p.i(43,24,8,8)
     p.i(9,0,8,16383);p.i(43,24,8,16);p.i(39,16,8,4);p.i(43,25,8,12)
     p.i(15,0,8,0x70);p.i(13,8,8,15);p.i(43,24,8,0)
@@ -102,14 +117,14 @@ def build(short=False,wrong_length=False):
     # Acknowledge the enqueue IRQ, then let the front buffer finish.
     p.i(43,24,0,12);p.i(9,0,8,1);p.i(43,24,8,8)
     p.i(9,0,8,127);p.i(43,24,8,16)
-    p.r(2,rt=11,rd=8,sa=31);p.branch(5,8,0,"wait_front")
+    p.r(2,rt=11,rd=8,sa=31);p.branch(5,8,0,"start_wait_front")
     p.i(43,24,0,16)
-    p.mark("wait_empty");p.i(39,24,20,12)
+    poll_start("wait_empty");p.i(39,24,20,12)
     p.i(15,0,9,0x4000);p.r(0x24,20,9,8)
-    p.branch(5,8,0,"wait_empty");p.branch(4,0,0,"capture_drain")
-    p.mark("wait_front")
+    poll_repeat("wait_empty");p.branch(4,0,0,"capture_drain")
+    p.mark("start_wait_front");poll_start("wait_front")
     p.i(39,24,20,12);p.r(2,rt=20,rd=8,sa=31)
-    p.branch(5,8,0,"wait_front")
+    poll_repeat("wait_front")
     p.mark("capture_drain")
     # Pause as soon as FULL clears, retaining the queued buffer length.
     p.i(43,24,0,8)
@@ -121,14 +136,15 @@ def build(short=False,wrong_length=False):
     for reg in (19,20,21,11,12,13):p.r(0x25,reg,0,5);p.jump(3,"hex")
     # Resume after acknowledging the promotion IRQ and drain the final buffer.
     p.i(9,0,8,1);p.i(43,24,8,8);p.i(43,24,0,16)
-    p.mark("wait_final")
+    if stall_final:p.i(43,24,0,20) # Disable sample advancement with a queued buffer.
+    poll_start("wait_final")
     p.i(39,24,20,12);p.i(15,0,9,0x4000);p.r(0x24,20,9,8)
-    p.branch(5,8,0,"wait_final")
+    poll_repeat("wait_final")
     p.i(39,24,19,4);p.r(0x24,20,18,20)
     p.i(39,25,21,8);p.word(0x400b6800) # MFC0 t3, Cause after final drain.
     for reg in (19,20,21,11):p.r(0x25,reg,0,5);p.jump(3,"hex")
     p.i(9,0,8,10);p.i(40,30,8,0);p.i(9,16,16,16);p.i(9,17,17,-1);p.branch(5,17,0,"sample")
-    p.puts("complete");p.i(43,30,0,4);p.mark("halt");p.branch(4,0,0,"halt")
+    p.puts("complete");p.mark("finish");p.i(43,30,0,4);p.mark("halt");p.branch(4,0,0,"halt")
     # Leaf output routines preserve all observed source/result registers.
     p.mark("puts")
     p.i(36, 4, 8, 0)
@@ -163,6 +179,8 @@ def build(short=False,wrong_length=False):
                     p.word(0xfffffffe|enabled);p.word(32 if mask else 16);p.word(0xfffc0000|raw);p.word(second)
     p.string("header",f"VELOCE 1 n64 ai_fifo\nBEGIN data cases={cases} words=24\n")
     p.string("row","REG r=");p.string("complete",f"LOG complete cases={cases}\nEND observations_complete\n")
+    for label in ("drain","wait_empty","wait_front","wait_final"):
+        p.string(label+"_timeout",f"LOG timeout stage={label}\n")
     while len(p.data)&3:p.data.append(0)
     p.resolve();return bytes(p.data)
 
