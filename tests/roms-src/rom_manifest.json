@@ -21916,9 +21916,9 @@
       "console": "n64",
       "license": "MIT",
       "rom_variant": "veloce",
-      "sha256": "8942dedea0eee7a76b1c234b40931730bdad2480b0bb3abccac639309006d0a2",
+      "sha256": "e73551cb4de44cb1f7eb99d757cb4160b4046497eaae7b40cecbd6dc1ad55793",
       "source_repo": "tests/roms-src/n64/ai_fifo/build.py",
-      "source_sha": "6d8d7a526a02b49cf11ba466cf8f7817b9e369625cad5dc734d3d074967551d6",
+      "source_sha": "8a0211a089c86c375d2f52fce5a422c2e8bc5736886627cd7b7ffc5ec28fc9ab",
       "source_type": "original",
       "suite": "ai_fifo"
     },
