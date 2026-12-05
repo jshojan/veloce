@@ -19,7 +19,7 @@ def expected(rom,short=False,skip_middle_row=False):
                     first=(start+bank//4096*17)%256 if direction else 0
                     last=(start+size-1+bank//4096*17)%256 if direction else (size-1)%256
                     interior=(start+size//2+bank//4096*17)%256 if direction else 0xa5
-                    yield(first,last,interior,bank+(start+size)%4096,0x700000+size,0xff8,0xff8,1,0,0)
+                    yield(first,last,interior,bank+(start+size)%4096,0,0x700000+size,0xff8,0xff8,1,0,0)
                 counts=(2,256) if short else range(1,257)
                 extra=(4080,4088) if short else range(24,4096,8)
                 profiles=((counts,(0,8,16)),((2,256),extra))
@@ -37,12 +37,13 @@ def expected(rom,short=False,skip_middle_row=False):
                                 interior=interior^255 if direction else 0
                             length=(skip<<20)|0xff8
                             yield(first,last,interior,bank+(start+sp_size)%4096,
+                                  0x6d if direction and rows>1 and skip else 0,
                                   0x700000+ram_size,length,length,1,0,0)
 
 
 def evaluate(path,rom,short=False,skip_middle_row=False):
     cases=416 if short else 94112
-    words=10
+    words=11
     width=8
     report=dict(status="error",suite=SUITE,expected_cases=cases,observed_cases=0,graded_cases=0,mismatches=0,examples=[],rom_sha256=hashlib.sha256(rom).hexdigest(),result_file=str(path))
     try:
@@ -100,7 +101,7 @@ def main():
     bad,_=grade("executed-mutant",badrom,True)
     require(bad["status"]=="fail" and bad["mismatches"]==416,"executed mutant escaped")
     content=path.read_text();row=next(line for line in content.splitlines() if line.startswith("REG r="))
-    words=10
+    words=11
     width=8
     for field in range(words):
         n=6+field*width;changed=row[:n]+format(int(row[n:n+width],16)^1,f"0{width}x")+row[n+width:]

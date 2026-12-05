@@ -6,7 +6,7 @@ byte ramps (with a distinct IMEM pattern), writes SP transfer registers and
 captures actual first, interior, and last bytes, final SP and RDRAM pointers, both length aliases, status, full and busy into
 register-output files. Guest code contains no expected data or pass verdict.
 
-All **94,112/94,112 cases** match **941,120 guest values**. The 65,536 single-row cases cover both directions ×
+All **94,112/94,112 cases** match **1,035,232 guest values**. The 65,536 single-row cases cover both directions ×
 both SP banks × start offsets 0, 8, 4080 and 4088 × every 12-bit raw length.
 Another 12,288 cases cover all 256 row counts for eight-byte rows
 and skips of 0, 8, and 16 bytes across the same directions, banks, and starts.
@@ -17,7 +17,7 @@ using distinct RAM source data to test the selected interior offset.
 Source/destination low address bits are deliberately nonzero. Lengths round up
 to eight-byte multiples; bank crossing wraps within the selected 4 KiB bank.
 The host oracle uses arithmetic independently of the core and assembler helpers.
-An executed length-bit mutation fails all 416 reduced cases. Ten field mutations
+An executed length-bit mutation fails all 416 reduced cases. Eleven field mutations
 fail one row each, and seven invalid streams produce ERROR. Strict identity,
 domain, width, count, completion and trailer checks reject incomplete output.
 Raw observations and reports remain under `build/artifacts/owned/n64_sp_dma/`;
@@ -57,3 +57,7 @@ directory, saves the mutant's raw output and JSON verdict separately, and
 checks every field against the fault oracle. The 20,336 affected cases
 must retain the seeded interior destination byte, while all other captures
 must match the regular transfer.
+
+For strided writes with more than one row, the guest seeds and captures
+the first byte between the first two rows. The capture verifies that
+the DMA leaves that gap byte intact.
