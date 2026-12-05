@@ -456,7 +456,7 @@ The [original SP controls](tests/roms-src/n64/sp_controls/README.md) match
 196,608 cases / 1,572,864 guest values over every writable status/interrupt
 seed, all twelve command pairs and four command states. The
 [original SP DMA](tests/roms-src/n64/sp_dma/README.md) matches 65,536 cases /
-393,216 guest values across every raw length, both directions/banks and four
+589,824 guest values across every raw length, both directions/banks and four
 wrap boundaries. Executed mutations, all field mutations and seven malformed
 streams reject per corpus. Component evidence checks full DMA bytes/guards,
 262,144 count/stride transfers, PC/semaphore masks, CPU interrupt delivery/ERET,

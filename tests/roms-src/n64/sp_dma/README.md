@@ -3,15 +3,15 @@
 This MIT licensed Python assembler emits an original marked N64 cartridge,
 without SDK, firmware or commercial bytes. Guest code initializes RAM and SP
 byte ramps (with a distinct IMEM pattern), writes SP transfer registers and
-captures actual first/last bytes, final SP pointer, status, full and busy into
+captures actual first/last bytes, final SP and RDRAM pointers, both length aliases, status, full and busy into
 register-output files. Guest code contains no expected data or pass verdict.
 
-All **65,536/65,536 cases** match **393,216 guest values**: both directions ×
+All **65,536/65,536 cases** match **589,824 guest values**: both directions ×
 both SP banks × start offsets 0, 8, 4080 and 4088 × every 12-bit raw length.
 Source/destination low address bits are deliberately nonzero. Lengths round up
 to eight-byte multiples; bank crossing wraps within the selected 4 KiB bank.
 The host oracle uses arithmetic independently of the core and assembler helpers.
-An executed length-bit mutation fails all 256 reduced cases. Six field mutations
+An executed length-bit mutation fails all 256 reduced cases. Nine field mutations
 fail one row each, and seven invalid streams produce ERROR. Strict identity,
 domain, width, count, completion and trailer checks reject incomplete output.
 Raw observations and reports remain under `build/artifacts/owned/n64_sp_dma/`;
@@ -35,6 +35,6 @@ Behavior follows the [RSP programmer guide](https://bukosek.si/hardware/collecti
 and author's [DMA hardware tests](https://github.com/thelemmy/nemu64-test/blob/main/src/tests/sp_memory/dma.rs).
 External test code was read, not copied or executed here. Transfers settle
 synchronously; busy/full queues and physical clocks are not modeled. DMA outside
-implemented RAM and non-eight-byte skips reject atomically. Exact address/length
-readback, open-bus values, unaligned skip behavior and physical validation remain
+implemented RAM and non-eight-byte skips reject atomically. Other address/length
+readback profiles, open-bus values, unaligned skip behavior and physical validation remain
 pending. RSP execution, graphics/audio and retail playability remain unverified.
