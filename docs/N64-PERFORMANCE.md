@@ -761,3 +761,13 @@ Each line contains an absolute quantum in decimal and a port-zero input word
 in hexadecimal without a prefix. The most recent transition remains active
 when resuming from a checkpoint. The benchmark reuses the same script in the
 timed pairs and output verification and records its SHA-256 in the report.
+
+### RSP element shuffle trial
+
+A host SSSE3 byte shuffle combined vector element selection and byte order
+conversion for RSP multiply and ALU source operands. The trial passed
+2,359,296 vector continuation cases and checked each of the 16 selectors
+against an explicit lane table. In five CPU-pinned pairs of 60 SM64 fields
+with stick input, median paired throughput was 0.997× and two pairs were
+faster. Saved states and video and audio fingerprints matched. The trial
+was reverted because the workload showed no speed gain.
