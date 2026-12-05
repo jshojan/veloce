@@ -11,10 +11,16 @@ def require(ok,message):
     if not ok:raise ValueError(message)
 
 def expected(rom,short=False):
+    lengths=list(range(16 if short else 256))
+    if not short:
+        for bit in range(8,18):
+            boundary=2**bit
+            lengths.extend(n for n in range(boundary-1,boundary+2) if n>=256)
+        lengths.extend((262135,262136,262143))
     for enabled in range(2):
         for mask in range(2):
             for second in (0,16):
-                for raw in range(16 if short else 256):
+                for raw in lengths:
                     length=raw//8*8;first_irq=4 if length else 0
                     queued=int(bool(length))+int(bool(second));front=length or second
                     busy=0x40000000 if queued else 0;full=0x80000001 if queued==2 else 0
@@ -29,7 +35,7 @@ def expected(rom,short=False):
                           0,0x02000000,0,0)
 
 def evaluate(path,rom,short=False):
-    cases=128 if short else 2048
+    cases=128 if short else 2304
     words=24
     width=8
     report=dict(status="error",suite=SUITE,expected_cases=cases,observed_cases=0,graded_cases=0,mismatches=0,examples=[],rom_sha256=hashlib.sha256(rom).hexdigest(),result_file=str(path))
