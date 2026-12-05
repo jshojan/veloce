@@ -13,9 +13,15 @@ static bool write_capture(const std::string& path,const std::vector<uint32_t>& p
     for(auto pixel:pixels){output.put(char(pixel&255));output.put(char((pixel>>8)&255));output.put(char((pixel>>16)&255));}
     return bool(output);
 }
+// Include frame boundaries in the fingerprints through dimensions and sample counts.
+static void fingerprint(uint64_t& hash,const void* data,size_t size) {
+    const auto* bytes=static_cast<const unsigned char*>(data);
+    for(size_t i=0;i<size;++i)hash=(hash^bytes[i])*1099511628211ULL;
+}
 int main(int argc,char** argv) {
     if(argc<3)return 2;
     std::string load_state,save_state;unsigned capture_every=10000;
+    bool fingerprint_output=false;
     emu::FrameScheduling scheduling=emu::FrameScheduling::InstructionQuantum;
     try{for(int at=6;at<argc;at+=2){
         if(at+1>=argc)return 2;
@@ -25,7 +31,8 @@ int main(int argc,char** argv) {
             if(mode=="video-field")scheduling=emu::FrameScheduling::VideoField;
             else if(mode=="instruction-quantum")scheduling=emu::FrameScheduling::InstructionQuantum;
             else return 2;
-        }else if(option=="--load-state" && load_state.empty())load_state=argv[at+1];
+        }else if(option=="--fingerprint-output" && std::string(argv[at+1])=="on")fingerprint_output=true;
+        else if(option=="--load-state" && load_state.empty())load_state=argv[at+1];
         else if(option=="--save-state" && save_state.empty())save_state=argv[at+1];
         else if(option=="--capture-every"){
             size_t used=0;const auto n=std::stoul(argv[at+1],&used);
@@ -59,9 +66,16 @@ int main(int argc,char** argv) {
     if(starting_quantum>100000 || limit>100000-starting_quantum){destroy(plugin);SDL_UnloadObject(library);return 2;}
     std::vector<uint32_t> captured;std::vector<unsigned> checkpoints;int captured_width=0,captured_height=0;
     bool capture_written=false,nonuniform=false;uint64_t audio_samples=0,frames=0,capture_quantum=0;
+    uint64_t video_hash=14695981039346656037ULL,audio_hash=video_hash;
     if(loaded) {
         for(unsigned frame=0;frame<limit;++frame) {
             plugin->run_frame({input.at(unsigned(starting_quantum)+frame)});const auto fb=plugin->get_framebuffer();
+            if(fingerprint_output){
+                const int dimensions[]={fb.pixels?fb.width:0,fb.pixels?fb.height:0};
+                fingerprint(video_hash,dimensions,sizeof(dimensions));
+                if(dimensions[0]>0 && dimensions[1]>0)
+                    fingerprint(video_hash,fb.pixels,size_t(dimensions[0])*dimensions[1]*sizeof(*fb.pixels));
+            }
             if(fb.pixels && fb.width>0 && fb.height>0) {
                 if(capture){captured.assign(fb.pixels,fb.pixels+size_t(fb.width)*fb.height);captured_width=fb.width;captured_height=fb.height;capture_quantum=starting_quantum+frame+1;}
                 const auto first=fb.pixels[0];
@@ -74,6 +88,11 @@ int main(int argc,char** argv) {
                 checkpoints.push_back(quantum);
             }
             const auto audio=plugin->get_audio();if(audio.samples && audio.sample_count>0)audio_samples+=audio.sample_count;
+            if(fingerprint_output){
+                const int metadata[]={audio.sample_rate,audio.samples?audio.sample_count:0};
+                fingerprint(audio_hash,metadata,sizeof(metadata));
+                if(metadata[1]>0)fingerprint(audio_hash,audio.samples,size_t(metadata[1])*2*sizeof(*audio.samples));
+            }
             plugin->clear_audio_buffer();
         }
         frames=plugin->get_frame_count();
@@ -100,6 +119,8 @@ int main(int argc,char** argv) {
              <<",\"capture_quantum\":"<<capture_quantum
              <<",\"audio_sample_pairs_observed\":"<<audio_samples<<",\"capture_checkpoints\":[";
     for(size_t n=0;n<checkpoints.size();++n){if(n)std::cout<<',';std::cout<<checkpoints[n];}
-    std::cout<<"],\"playability_verified\":false}\n";
+    std::cout<<"]";
+    if(fingerprint_output)std::cout<<",\"video_fingerprint\":"<<video_hash<<",\"audio_fingerprint\":"<<audio_hash;
+    std::cout<<",\"playability_verified\":false}\n";
     destroy(plugin);SDL_UnloadObject(library);return 0;
 }

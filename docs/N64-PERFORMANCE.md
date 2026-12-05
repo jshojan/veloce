@@ -745,3 +745,13 @@ passed native-state and production TCP netplay. Ignored post-install reports
 are `build/artifacts/performance/n64-local-pgo-108/{short,long}/`.
 The improvement is still far short of 60 VI fields/second; **N64 stays
 50% (10/20)**.
+
+## Video and audio output verification
+
+The paired benchmark also runs one untimed replay per plugin and compares
+fingerprints of every observed framebuffer and audio buffer, including
+their dimensions or sample counts. This checks output presented through
+the plugin API in addition to the complete saved states from the timed
+runs. Rebuild the `retail_core_probe` target before running the benchmark
+with this version of the script. Compare fingerprints on the same host
+because the probe hashes the native pixel and sample representations.
