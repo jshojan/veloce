@@ -67,7 +67,7 @@ class Program:
                 self.data[position:position + 4] = (ins | ((target >> 2) & 0x03ffffff)).to_bytes(4, "big")
 
 
-def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_address=False,late_enqueue=False):
+def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_address=False,late_enqueue=False,third_buffer=False):
     p=Program();p.data[:4]=bytes.fromhex("80371240");p.data[8:12]=bytes.fromhex("80000400")
     p.data[0x20:0x34]=b"VELOCE AI ROM       ";p.data[0x34:0x3c]=b"V64HB001"
     p.i(15,0,30,0xbff0);p.i(15,0,24,0xa450);p.i(15,0,25,0xa430)
@@ -101,8 +101,18 @@ def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_ad
         p.i(9,0,8,4096);p.mark("empty_gap")
         p.i(9,8,8,-1);p.branch(5,8,0,"empty_gap")
     p.i(43,24,0,12);p.i(15,0,8,queued>>16);p.i(13,8,8,queued&65535);p.i(43,24,8,0)
-    p.i(15,0,9,length>>16);p.i(13,9,9,length&65535);p.i(43,24,9,4)
+    second_length=length-8 if third_buffer else length
+    p.i(15,0,9,second_length>>16);p.i(13,9,9,second_length&65535);p.i(43,24,9,4)
     p.i(39,24,22,4);p.i(39,24,23,12);p.r(0x24,23,18,23);p.i(39,25,26,8)
+    if third_buffer:
+        # Wait for the carried buffer to become active. It ends eight bytes
+        # before the boundary, so the final descriptor must start as written.
+        p.mark("wait_slot")
+        p.i(39,24,8,12);p.r(2,rt=8,rd=8,sa=31)
+        p.branch(5,8,0,"wait_slot")
+        tail=start+2*length+8192-8
+        p.i(15,0,8,tail>>16);p.i(13,8,8,tail&65535);p.i(43,24,8,0)
+        p.i(9,0,9,8);p.i(43,24,9,4)
     p.mark("play");p.i(39,24,8,12);p.i(15,0,9,0x4000);p.r(0x24,8,9,8);p.branch(5,8,0,"play")
     p.i(9,0,8,4096);p.mark("settle");p.i(9,8,8,-1);p.branch(5,8,0,"settle")
     p.i(39,24,27,4);p.i(39,24,28,12);p.r(0x24,28,18,28);p.i(39,25,29,8)
