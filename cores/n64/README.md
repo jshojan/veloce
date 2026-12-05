@@ -485,7 +485,7 @@ partial word position, raw sample latches, clock phases and pending host output
 are included in `VN64S011`. Replay and malformed-state rejection are tested.
 
 The [FIFO ROM](../../tests/roms-src/n64/ai_fifo/README.md) matches 2,304 cases /
-55,296 guest register values. The [PCM ROM](../../tests/roms-src/n64/ai_pcm/README.md)
+62,208 guest register values. The [PCM ROM](../../tests/roms-src/n64/ai_pcm/README.md)
 matches nine FIFO/IRQ captures and the production ABI emits **66,169 stereo
 pairs covering all 65,536 signed sample values in each channel**. Independent
 host grading rejects an executed sample mutation and malformed streams. Components
