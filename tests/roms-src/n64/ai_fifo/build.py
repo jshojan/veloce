@@ -71,7 +71,12 @@ def build(short=False,wrong_length=False):
     p=Program();p.data[:4]=bytes.fromhex("80371240");p.data[8:12]=bytes.fromhex("80000400")
     p.data[0x20:0x34]=b"VELOCE AI ROM       ";p.data[0x34:0x3c]=b"V64HB001"
     p.i(15,0,30,0xbff0);p.i(15,0,24,0xa450);p.i(15,0,25,0xa430)
-    cases=128 if short else 2048;lengths=16 if short else 256
+    lengths=list(range(16 if short else 256))
+    if not short:
+        lengths.extend(value+delta for value in (256,512,1024,2048,4096,8192,16384,32768,65536,131072)
+                       for delta in (-1,0,1) if value+delta>=256)
+        lengths.extend((0x3fff7,0x3fff8,0x3ffff))
+    cases=len(lengths)*8
     p.address(16,"cases");p.i(9,0,17,cases)
     p.i(15,0,18,0xc200);p.i(13,18,18,1) # Score FULL/BUSY/ENABLE; physical clock fields unscored.
     p.puts("header");p.mark("sample")
@@ -96,7 +101,7 @@ def build(short=False,wrong_length=False):
     for reg in (19,20,21,22,23,26,27,28,29,14,15,10,11,12):p.r(0x25,reg,0,5);p.jump(3,"hex")
     # Acknowledge the enqueue IRQ, then let the front buffer finish.
     p.i(43,24,0,12);p.i(9,0,8,1);p.i(43,24,8,8)
-    p.i(9,0,8,1023);p.i(43,24,8,16)
+    p.i(9,0,8,127);p.i(43,24,8,16)
     p.r(2,rt=11,rd=8,sa=31);p.branch(5,8,0,"wait_front")
     p.i(43,24,0,16)
     p.mark("wait_empty");p.i(39,24,20,12)
@@ -154,7 +159,7 @@ def build(short=False,wrong_length=False):
     for enabled in range(2):
         for mask in range(2):
             for second in (0,16):
-                for raw in range(lengths):
+                for raw in lengths:
                     p.word(0xfffffffe|enabled);p.word(32 if mask else 16);p.word(0xfffc0000|raw);p.word(second)
     p.string("header",f"VELOCE 1 n64 ai_fifo\nBEGIN data cases={cases} words=24\n")
     p.string("row","REG r=");p.string("complete",f"LOG complete cases={cases}\nEND observations_complete\n")

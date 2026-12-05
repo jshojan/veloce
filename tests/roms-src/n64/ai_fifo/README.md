@@ -5,7 +5,7 @@ firmware or commercial bytes. Guest instructions write the audio-interface
 registers and stream actual register observations into a host-owned file. There
 are no expected results or pass verdicts in the cartridge.
 
-All **2,048/2,048 cases** match **49,152 guest values**: raw lengths 0–255 ×
+All **2,304/2,304 cases** match **55,296 guest values**: raw lengths 0–255 and 32 upper boundary values ×
 DMA enable clear/set × MI mask clear/set × a second buffer absent/present.
 Each row captures length, selected status fields, MI source, all four write-only
 length mirrors and CPU Cause. Reserved high bits are supplied to length/control
