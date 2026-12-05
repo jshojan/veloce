@@ -87,9 +87,13 @@ def build(short=False,wrong_length=False):
     p.i(39,24,22,4);p.i(39,24,23,12);p.r(0x24,23,18,23);p.i(39,25,26,8)
     p.i(39,24,27,0);p.i(39,24,28,8);p.i(39,24,29,16)
     p.i(39,24,5,20);p.r(0x25,5,0,14);p.word(0x400f6800)
+    p.i(43,24,0,12) # Acknowledge the previous interrupt before another enqueue.
+    p.i(9,0,8,24);p.i(43,24,8,4)
+    p.i(39,24,10,4);p.i(39,24,11,12);p.r(0x24,11,18,11)
+    p.i(39,25,12,8)
     p.i(43,24,0,8) # Freeze DMA while printing the captured registers.
     p.puts("row")
-    for reg in (19,20,21,22,23,26,27,28,29,14,15):p.r(0x25,reg,0,5);p.jump(3,"hex")
+    for reg in (19,20,21,22,23,26,27,28,29,14,15,10,11,12):p.r(0x25,reg,0,5);p.jump(3,"hex")
     p.i(9,0,8,10);p.i(40,30,8,0);p.i(9,16,16,16);p.i(9,17,17,-1);p.branch(5,17,0,"sample")
     p.puts("complete");p.i(43,30,0,4);p.mark("halt");p.branch(4,0,0,"halt")
     # Leaf output routines preserve all observed source/result registers.
@@ -124,7 +128,7 @@ def build(short=False,wrong_length=False):
             for second in (0,16):
                 for raw in range(lengths):
                     p.word(0xfffffffe|enabled);p.word(32 if mask else 16);p.word(0xfffc0000|raw);p.word(second)
-    p.string("header",f"VELOCE 1 n64 ai_fifo\nBEGIN data cases={cases} words=11\n")
+    p.string("header",f"VELOCE 1 n64 ai_fifo\nBEGIN data cases={cases} words=14\n")
     p.string("row","REG r=");p.string("complete",f"LOG complete cases={cases}\nEND observations_complete\n")
     while len(p.data)&3:p.data.append(0)
     p.resolve();return bytes(p.data)
