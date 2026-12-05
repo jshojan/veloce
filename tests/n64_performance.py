@@ -62,6 +62,17 @@ def main():
         for field in ('frames','starting_quantum','executed_attempts','audio_sample_pairs_observed'):
             if observations['before'][-1][field]!=observations['after'][-1][field]:
                 raise RuntimeError('emulated work changed: '+field)
+    # Run the output check separately so fingerprinting does not affect timing.
+    fingerprints = {}
+    for name, core in (('before',args.before_core),('after',args.core)):
+        command = [str(args.probe.resolve()),str(core.resolve()),str(args.rom.resolve()),
+                   str(args.fields),'-','-','--scheduling','video-field',
+                   '--load-state',str(args.checkpoint.resolve()),'--fingerprint-output','on']
+        result = subprocess.run(command,capture_output=True,text=True,timeout=600,check=True)
+        output = json.loads(result.stdout)
+        fingerprints[name] = {key:output[key] for key in ('video_fingerprint','audio_fingerprint')}
+    if fingerprints['before'] != fingerprints['after']:
+        raise RuntimeError('video or audio output changed during checkpoint continuation')
     if any(digest(Path(p))!=value for p,value in sources.items()):
         raise RuntimeError('benchmark source changed during measurement')
     medians = {name:statistics.median(r['wall_seconds'] for r in rows) for name,rows in observations.items()}
@@ -76,7 +87,7 @@ def main():
               'improved_pairs':sum(ratio>1 for ratio in paired_speedups),
               'cpu_affinity':sorted(os.sched_getaffinity(0)) if hasattr(os,'sched_getaffinity') else None,
               'median_fields_per_second':{name:args.fields/value for name,value in medians.items()},
-              'complete_states_identical':True,'physical_timing_verified':False}
+              'output_fingerprints':fingerprints,'complete_states_identical':True,'physical_timing_verified':False}
     if median_paired_speedup < args.min_speedup:
         report['status']='below-requested-speedup'
     (args.artifacts/'report.json').write_text(json.dumps(report,indent=2)+'\n')
