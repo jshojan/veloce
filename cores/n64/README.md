@@ -104,7 +104,7 @@ selects EPC and clears EXL. MTC0 writes to EPC/ErrorEPC sign-extend their word.
 Pending device levels can re-enter after ERET until acknowledged.
 
 The original [interrupt ROM](../../tests/roms-src/n64/interrupts/README.md)
-matched **77,824/77,824 cases** (524,288 guest values) across software/SI/timer
+matched **94,112/94,112 cases** (524,288 guest values) across software/SI/timer
 requests, MI masks, all 256 CPU masks and all IE/EXL/ERL states. Separate component
 tests cover all eight logical requests, both BD contexts and both BEV vectors:
 **2,097,152 gates**. IP3–IP6 are injected only for those CPU tests; their hardware
@@ -429,10 +429,11 @@ The [control ROM](../../tests/roms-src/n64/sp_controls/README.md) matches
 **196,608 cases / 1,572,864 guest values**: every 4,096 writable status/interrupt
 seed, twelve command pairs and all four commands per pair. Captures include
 status, MI interrupt levels, semaphore, PC and CPU Cause. The
-[DMA ROM](../../tests/roms-src/n64/sp_dma/README.md) matches **77,824 cases /
-700,416 guest values**, both directions/banks, four start boundaries and every
+[DMA ROM](../../tests/roms-src/n64/sp_dma/README.md) matches **94,112 cases /
+847,008 guest values**, both directions/banks, four start boundaries and every
 12-bit raw length for single rows, plus all row counts with eight-byte rows
-and three aligned skips. An executed mutation, every captured field mutation and
+and three aligned skips. It also covers the remaining aligned skips at 2 and
+256 rows. An executed mutation, every captured field mutation and
 seven malformed streams reject in each corpus. The component checks every
 transferred byte and surrounding bank/RAM guards, all 256 counts × 512 aligned
 strides through both directions, cache staleness, interrupt delivery/ERET,
