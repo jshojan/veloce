@@ -101,7 +101,7 @@ def build(short=False,wrong_length=False):
     p.r(0x25,25,26,25);p.i(15,0,26,0xa400);p.r(0x21,26,25,25);p.i(36,25,28,0)
     p.mark("captured");p.puts("row")
     for reg in (27,28,23):p.r(0x25,reg,0,5);p.jump(3,"hex")
-    for offset in (16,20,24):p.i(39,24,5,offset);p.jump(3,"hex")
+    for offset in (4,8,12,16,20,24):p.i(39,24,5,offset);p.jump(3,"hex")
     p.i(9,0,8,10);p.i(40,30,8,0)
     p.i(9,16,16,16);p.i(9,17,17,-1);p.branch(5,17,0,"sample")
     p.puts("complete");p.i(43,30,0,4);p.mark("halt");p.branch(4,0,0,"halt")
@@ -137,7 +137,7 @@ def build(short=False,wrong_length=False):
             for start in (0,8,4080,4088):
                 for raw in range(lengths):
                     p.word(direction);p.word(bank+start+7);p.word(raw);p.word((raw//8+1)*8)
-    p.string("header",f"VELOCE 1 n64 sp_dma\nBEGIN data cases={cases} words=6\n")
+    p.string("header",f"VELOCE 1 n64 sp_dma\nBEGIN data cases={cases} words=9\n")
     p.string("row","REG r=");p.string("complete",f"LOG complete cases={cases}\nEND observations_complete\n")
     while len(p.data)&3:p.data.append(0)
     p.resolve();return bytes(p.data)
