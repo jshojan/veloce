@@ -44,3 +44,7 @@ address, so correct playback depends on applying the carry at promotion.
 The same PCM oracle checks all 65,536 codes per channel. A guest control
 that pre-adds the offset, causing the emulator to apply it twice, must
 lose sample codes and fail the oracle.
+
+A third playback run lets the FIFO become empty at the same boundary
+and waits across several sample clocks before submitting the next buffer.
+The recorded ramp verifies that the carry survives the empty interval.

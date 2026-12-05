@@ -67,7 +67,7 @@ class Program:
                 self.data[position:position + 4] = (ins | ((target >> 2) & 0x03ffffff)).to_bytes(4, "big")
 
 
-def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_address=False):
+def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_address=False,late_enqueue=False):
     p=Program();p.data[:4]=bytes.fromhex("80371240");p.data[8:12]=bytes.fromhex("80000400")
     p.data[0x20:0x34]=b"VELOCE AI ROM       ";p.data[0x34:0x3c]=b"V64HB001"
     p.i(15,0,30,0xbff0);p.i(15,0,24,0xa450);p.i(15,0,25,0xa430)
@@ -92,6 +92,14 @@ def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_ad
     p.i(15,0,9,length>>16);p.i(13,9,9,length&65535)
     if wrong_length:p.i(14,9,9,8)
     p.i(43,24,9,4);p.i(39,24,19,4);p.i(39,24,20,12);p.i(15,0,18,0xc200);p.i(13,18,18,1);p.r(0x24,20,18,20);p.i(39,25,21,8)
+    if late_enqueue:
+        # Wait for the first DMA to finish, then leave the FIFO empty
+        # across several sample clocks before submitting the next address.
+        p.mark("wait_first")
+        p.i(39,24,8,12);p.i(15,0,9,0x4000);p.r(0x24,8,9,8)
+        p.branch(5,8,0,"wait_first")
+        p.i(9,0,8,4096);p.mark("empty_gap")
+        p.i(9,8,8,-1);p.branch(5,8,0,"empty_gap")
     p.i(43,24,0,12);p.i(15,0,8,queued>>16);p.i(13,8,8,queued&65535);p.i(43,24,8,0)
     p.i(15,0,9,length>>16);p.i(13,9,9,length&65535);p.i(43,24,9,4)
     p.i(39,24,22,4);p.i(39,24,23,12);p.r(0x24,23,18,23);p.i(39,25,26,8)
