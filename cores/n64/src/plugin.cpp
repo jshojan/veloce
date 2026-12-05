@@ -229,7 +229,16 @@ public:
     emu::FrameBuffer get_framebuffer() override {int width=0,height=0;machine.video_interface.render(machine.ram,pixels,width,height);return {pixels.data(),width,height};}
     emu::AudioBuffer get_audio() override {
         audio.resize(size_t(machine.audio_count)*2);
-        for(size_t n=0;n<audio.size();++n) {const uint16_t raw=machine.audio_samples[(machine.audio_head*2+n)%(Machine::audio_capacity*2)];const int value=raw<32768?int(raw):int(raw)-65536;audio[n]=float(value)/32768.0f;}
+        const size_t start=size_t(machine.audio_head)*2;
+        const size_t first=std::min(audio.size(),machine.audio_samples.size()-start);
+        const auto convert=[](uint16_t raw) {
+            const int value=raw<32768?int(raw):int(raw)-65536;
+            return float(value)/32768.0f;
+        };
+        // Split the ring at its wrap point to keep sample conversion contiguous.
+        const auto begin=machine.audio_samples.begin();
+        std::transform(begin+start,begin+start+first,audio.begin(),convert);
+        std::transform(begin,begin+(audio.size()-first),audio.begin()+first,convert);
         return {audio.empty()?nullptr:audio.data(),int(machine.audio_count),48000};
     }
     void clear_audio_buffer() override {machine.clear_audio();audio.clear();}
