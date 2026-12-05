@@ -19,9 +19,20 @@ def expected(rom,short=False):
                     first=(start+bank//4096*17)%256 if direction else 0
                     last=(start+size-1+bank//4096*17)%256 if direction else (size-1)%256
                     yield(first,last,bank+(start+size)%4096,0x700000+size,0xff8,0xff8,1,0,0)
+                for rows in ((2,256) if short else range(1,257)):
+                    for skip in (0,8,16):
+                        sp_size=8*rows
+                        ram_size=sp_size+skip*(rows-1)
+                        bank_pattern=bank//4096*17
+                        first=(start+bank_pattern)%256 if direction else 0
+                        last=(start+sp_size-1+bank_pattern)%256 if direction else (ram_size-1)%256
+                        length=(skip<<20)|0xff8
+                        yield(first,last,bank+(start+sp_size)%4096,
+                              0x700000+ram_size,length,length,1,0,0)
+
 
 def evaluate(path,rom,short=False):
-    cases=256 if short else 65536
+    cases=352 if short else 77824
     words=9
     width=8
     report=dict(status="error",suite=SUITE,expected_cases=cases,observed_cases=0,graded_cases=0,mismatches=0,examples=[],rom_sha256=hashlib.sha256(rom).hexdigest(),result_file=str(path))
@@ -66,14 +77,14 @@ def main():
     control,path=grade("control",short,True);require(control["status"]=="pass",json.dumps(control))
     badrom=build(short=True,wrong_length=True)
     bad,_=grade("executed-mutant",badrom,True)
-    require(bad["status"]=="fail" and bad["mismatches"]==256,"executed mutant escaped")
+    require(bad["status"]=="fail" and bad["mismatches"]==352,"executed mutant escaped")
     content=path.read_text();row=next(line for line in content.splitlines() if line.startswith("REG r="))
     words=9
     width=8
     for field in range(words):
         n=6+field*width;changed=row[:n]+format(int(row[n:n+width],16)^1,f"0{width}x")+row[n+width:]
         bad,_=grade(f"field-{field}",short,True,content.replace(row,changed,1));require(bad["status"]=="fail" and bad["mismatches"]==1,"field escaped")
-    cases=256
+    cases=352
     for name,broken in (("missing-row",content.replace(row+"\n","",1)),("bad-row",content.replace(row,"REG r=bad",1)),("wrong-domain",content.replace(f"cases={cases} words={words}",f"cases={cases+1} words={words}",1)),("false-pass",content.replace("END observations_complete","END 0/0")),("missing-trailer",content[:content.index("#VELOCE end ")]),("unterminated",content.rstrip("\n")),("trailing",content+"extra\n")):
         bad,_=grade(name,short,True,broken);require(bad["status"]=="error",name+" accepted")
     print(f"N64 {SUITE}: PASS {baseline['graded_cases']}/{baseline['expected_cases']} rows; executed mutant, {words} field and 7 stream controls rejected")

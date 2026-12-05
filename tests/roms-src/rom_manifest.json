@@ -22928,9 +22928,9 @@
       "console": "n64",
       "license": "MIT",
       "rom_variant": "veloce",
-      "sha256": "0b224cc46d20367ab9ef91e401b926560a5f5a799d47864b267ce02fa509243a",
+      "sha256": "e1358cd22119ceee8999a85374d08e0e6621aae88852cfb63ee1d982eb42dd60",
       "source_repo": "tests/roms-src/n64/sp_dma/build.py",
-      "source_sha": "db99a03859fb3a91ddf8b0936336d09405131886f7d67dd2576ebb89fe9ee6f2",
+      "source_sha": "85fafd5e649c2aba7b49311ce333cf9a7e36a2d7cc199eb2fa60c4c78d2b88da",
       "source_type": "original",
       "suite": "sp_dma"
     },

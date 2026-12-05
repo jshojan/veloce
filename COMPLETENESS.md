@@ -455,9 +455,9 @@ original ROMs reproduce; CI/CD remains disabled.
 The [original SP controls](tests/roms-src/n64/sp_controls/README.md) match
 196,608 cases / 1,572,864 guest values over every writable status/interrupt
 seed, all twelve command pairs and four command states. The
-[original SP DMA](tests/roms-src/n64/sp_dma/README.md) matches 65,536 cases /
-589,824 guest values across every raw length, both directions/banks and four
-wrap boundaries. Executed mutations, all field mutations and seven malformed
+[original SP DMA](tests/roms-src/n64/sp_dma/README.md) matches 77,824 cases /
+700,416 guest values across every raw length, both directions/banks and four
+wrap boundaries, plus all row counts with eight-byte rows and three aligned skips. Executed mutations, all field mutations and seven malformed
 streams reject per corpus. Component evidence checks full DMA bytes/guards,
 262,144 count/stride transfers, PC/semaphore masks, CPU interrupt delivery/ERET,
 cache staleness, states, reset and the loaded shared plugin. SP components pass
@@ -1197,7 +1197,7 @@ Hardware crash timing and partial crash writes are ungraded; the functional
 engine rejects these profiles before any write. Four-bit fills are blocked.
 
 The new original `rdp_fill_pipeline` corpus enumerates **294,912 input patterns**
-and grades **589,824 rows / 6,488,064 actual 64-bit words**. All 12,288 safe low
+and grades **700,416 rows / 6,488,064 actual 64-bit words**. All 12,288 safe low
 16-bit modes, CI8/RGBA16/RGBA32, RDRAM/wrapping DMEM and four geometry profiles
 are covered. Two ordered 11-word rows per pattern contain color/depth pixels,
 three guards and actual CURRENT/STATUS/MI state. An independently executed
@@ -2737,7 +2737,7 @@ pending. These tests establish CPU/DMA/EBUS metadata for a bounded profile.
 
 The new original
 [hidden RDRAM ROM](https://github.com/jshojan/veloce/tree/main/tests/roms-src/n64/hidden_rdram)
-passes **65,536 cases / 589,824 actual RAM/register observations**. An independent
+passes **65,536 cases / 700,416 actual RAM/register observations**. An independent
 per-byte host oracle grades ordinary data and hidden reads after four store
 widths in ordinary/EBUS modes. A helper executes from SP DMEM while EBUS is
 active. The 256-case control passes; its separately executed capture mutant
