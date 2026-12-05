@@ -49,6 +49,11 @@ def main():
         report=evaluate(path,rom);(a.artifacts/(name+'.json')).write_text(json.dumps(report,indent=2)+'\n');return report,path
     rom=build();require(rom==(HERE/'ai_pcm.z64').read_bytes(),'archived image differs')
     good,path=grade('pcm',rom);require(good['status']=='pass',json.dumps(good))
+    carry,_=grade('pcm-delayed-carry',build(carry=True))
+    require(carry['status']=='pass',json.dumps(carry))
+    double_carry,_=grade('pcm-double-carry',build(carry=True,wrong_address=True))
+    require(double_carry['status']=='fail' and double_carry['distinct_codes']<65536,
+            'incorrect queued address escaped')
     bad,_=grade('executed-sample-mutant',build(wrong_sample=True));require(bad['status']=='fail' and bad['mismatches']==bad['observed_pairs'],'sample mutant escaped')
     content=path.read_text();row=next(line for line in content.splitlines() if line.startswith('REG r='))
     changed=row[:-1]+('1' if row[-1]=='0' else '0')
