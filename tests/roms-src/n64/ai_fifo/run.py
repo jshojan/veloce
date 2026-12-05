@@ -69,11 +69,14 @@ def run(emulator,image,result):
     env=os.environ.copy()
     for key in ("INPUT","INPUT_FILE","DEBUG","TRACE","TRACE_FILE","VELOCE_TEST_RESETS"):env.pop(key,None)
     env.update(HEADLESS="1",FRAMES="50000",VELOCE_TEST_OUT=str(result.resolve()),VELOCE_TEST_EXIT="1")
-    p=subprocess.run([str(emulator.resolve()),str(image.resolve())],cwd=ROOT,env=env,capture_output=True,text=True,timeout=600)
+    emulator=emulator.resolve()
+    p=subprocess.run([str(emulator),str(image.resolve())],cwd=emulator.parent,env=env,capture_output=True,text=True,timeout=600)
     require(p.returncode==0,p.stdout+p.stderr);result.with_suffix(".log").write_text(p.stdout+p.stderr)
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("--emulator",type=Path,default=ROOT/"build/bin/veloce");parser.add_argument("--artifacts",type=Path,default=ROOT/f"build/artifacts/owned/n64_{SUITE}")
+    parser.add_argument("--ignore-dma-enable-mutant",type=Path,
+                        help="Isolated frontend with a core that advances AI while DMA is disabled")
     args=parser.parse_args();args.artifacts.mkdir(parents=True,exist_ok=True)
     def grade(name,rom,short=False,content=None):
         image=args.artifacts/(name+".z64");result=args.artifacts/(name+".result")
@@ -84,6 +87,14 @@ def main():
     baseline,path=grade(SUITE,rom);require(baseline["status"]=="pass",json.dumps(baseline))
     short=build(short=True)
     control,path=grade("control",short,True);require(control["status"]=="pass",json.dumps(control))
+    if args.ignore_dma_enable_mutant:
+        result=args.artifacts/"ignore-dma-enable-mutant.result"
+        run(args.ignore_dma_enable_mutant,args.artifacts/"control.z64",result)
+        report=evaluate(result,short,True)
+        result.with_suffix(".json").write_text(json.dumps(report,indent=2)+"\n")
+        require(report["status"]=="fail" and report["mismatches"]==128,
+                "ignored DMA enable fault did not fail all reduced cases")
+        print(f"N64 {SUITE}: rejected ignored DMA enable in 128 cases")
     badrom=build(short=True,wrong_length=True)
     bad,_=grade("executed-mutant",badrom,True)
     require(bad["status"]=="fail" and bad["mismatches"]==128,"executed mutant escaped")
