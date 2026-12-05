@@ -49,6 +49,8 @@ def main():
         report=evaluate(path,rom);(a.artifacts/(name+'.json')).write_text(json.dumps(report,indent=2)+'\n');return report,path
     rom=build();require(rom==(HERE/'ai_pcm.z64').read_bytes(),'archived image differs')
     good,path=grade('pcm',rom);require(good['status']=='pass',json.dumps(good))
+    separate,_=grade('pcm-crossing-without-carry',build(separate_buffer=True))
+    require(separate['status']=='pass',json.dumps(separate))
     carry,_=grade('pcm-delayed-carry',build(carry=True))
     require(carry['status']=='pass',json.dumps(carry))
     late,_=grade('pcm-carry-after-empty',build(carry=True,late_enqueue=True))
