@@ -5,7 +5,7 @@ firmware or commercial bytes. Guest instructions write the audio-interface
 registers and stream actual register observations into a host-owned file. There
 are no expected results or pass verdicts in the cartridge.
 
-All **2,048/2,048 cases** match **40,960 guest values**: raw lengths 0–255 ×
+All **2,048/2,048 cases** match **49,152 guest values**: raw lengths 0–255 ×
 DMA enable clear/set × MI mask clear/set × a second buffer absent/present.
 Each row captures length, selected status fields, MI source, all four write-only
 length mirrors and CPU Cause. Reserved high bits are supplied to length/control
@@ -15,7 +15,7 @@ entire independent length/address/rate/queue product. The component separately
 checks every 18-bit length and aligned 24-bit address field.
 
 The independent host oracle uses arithmetic rather than CPU or assembler field
-helpers. An executed length mutation fails all 128 reduced cases. Twenty field
+helpers. An executed length mutation fails all 128 reduced cases. Twenty-four field
 mutations each fail one row; seven malformed streams produce ERROR. Identity,
 domain, count, widths, completion and trailer validation reject incomplete output.
 Raw files/reports are under `build/artifacts/owned/n64_ai_fifo/`; source/image
@@ -48,3 +48,8 @@ are outside this check.
 The promotion capture also records CPU Cause with the AI mask clear and
 set. After acknowledging AI again, the guest records MI source and CPU
 Cause to verify that both pending bits clear.
+
+After acknowledging the promotion interrupt, the guest resumes DMA and
+waits for the final buffer to finish. It captures LENGTH, selected STATUS
+bits, MI source, and CPU Cause to check that the FIFO drains without
+reasserting the interrupt.
