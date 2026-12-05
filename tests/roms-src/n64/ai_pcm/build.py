@@ -67,20 +67,32 @@ class Program:
                 self.data[position:position + 4] = (ins | ((target >> 2) & 0x03ffffff)).to_bytes(4, "big")
 
 
-def build(short=False,wrong_length=False,wrong_sample=False):
+def build(short=False,wrong_length=False,wrong_sample=False,carry=False,wrong_address=False):
     p=Program();p.data[:4]=bytes.fromhex("80371240");p.data[8:12]=bytes.fromhex("80000400")
     p.data[0x20:0x34]=b"VELOCE AI ROM       ";p.data[0x34:0x3c]=b"V64HB001"
     p.i(15,0,30,0xbff0);p.i(15,0,24,0xa450);p.i(15,0,25,0xa430)
     samples=256 if short else 65536;length=samples*2
+    if carry and short:
+        raise ValueError("carry profile requires the full sample ramp")
+    start=0x700000 if carry else 0x700008
+    queued=start+length+(8192 if wrong_address else 0)
     p.i(9,0,8,32);p.i(43,25,8,12);p.i(9,0,8,1023);p.i(43,24,8,16);p.i(9,0,8,15);p.i(43,24,8,20)
-    p.address(16,"samples");p.i(15,0,17,0xa070);p.i(13,17,17,8);p.i(15,0,18,(samples*4)>>16);p.i(13,18,18,(samples*4)&65535)
+    p.address(16,"samples");p.i(15,0,17,0xa070);p.i(13,17,17,start&65535);p.i(15,0,18,(samples*4)>>16);p.i(13,18,18,(samples*4)&65535)
+    if carry:
+        # Copy the first half, reserve an 8 KiB gap, then copy the rest.
+        p.i(15,0,18,length>>16);p.i(13,18,18,length&65535)
+        p.mark("copy_first")
+        p.i(39,16,8,0);p.i(43,17,8,0);p.i(9,16,16,4);p.i(9,17,17,4)
+        p.i(9,18,18,-4);p.branch(5,18,0,"copy_first")
+        p.i(9,17,17,8192)
+        p.i(15,0,18,length>>16);p.i(13,18,18,length&65535)
     p.mark("copy");p.i(39,16,8,0);p.i(43,17,8,0);p.i(9,16,16,4);p.i(9,17,17,4);p.i(9,18,18,-4);p.branch(5,18,0,"copy")
     p.puts("header");p.i(9,0,8,1);p.i(43,24,8,8)
-    p.i(15,0,8,0x70);p.i(13,8,8,8);p.i(43,24,8,0)
+    p.i(15,0,8,0x70);p.i(13,8,8,start&65535);p.i(43,24,8,0)
     p.i(15,0,9,length>>16);p.i(13,9,9,length&65535)
     if wrong_length:p.i(14,9,9,8)
     p.i(43,24,9,4);p.i(39,24,19,4);p.i(39,24,20,12);p.i(15,0,18,0xc200);p.i(13,18,18,1);p.r(0x24,20,18,20);p.i(39,25,21,8)
-    p.i(43,24,0,12);p.i(15,0,8,(0x700008+length)>>16);p.i(13,8,8,(0x700008+length)&65535);p.i(43,24,8,0)
+    p.i(43,24,0,12);p.i(15,0,8,queued>>16);p.i(13,8,8,queued&65535);p.i(43,24,8,0)
     p.i(15,0,9,length>>16);p.i(13,9,9,length&65535);p.i(43,24,9,4)
     p.i(39,24,22,4);p.i(39,24,23,12);p.r(0x24,23,18,23);p.i(39,25,26,8)
     p.mark("play");p.i(39,24,8,12);p.i(15,0,9,0x4000);p.r(0x24,8,9,8);p.branch(5,8,0,"play")
