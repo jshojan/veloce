@@ -63,3 +63,11 @@ With a buffer pending, the guest disables DMA, sets the DAC divider to
 zero, and waits through 1,024 loop iterations. It captures LENGTH,
 selected STATUS bits, and the MI source before resuming DMA. This checks
 that a running sample clock does not advance the disabled transfer.
+
+The optional `--ignore-dma-enable-mutant /path/to/isolated/bin/veloce`
+check runs the reduced ROM against a core that ignores DMA enable in its
+sample tick. To reproduce the fault, remove the `!control` condition in
+`AudioInterface::tick` in a separate build and place that plugin in
+`cores/` beside the isolated executable. The runner starts each frontend
+in its binary directory and records the isolated result separately.
+All 128 reduced cases must disagree with the baseline oracle.
