@@ -10,7 +10,7 @@ ROOT=HERE.parents[3]
 def require(ok,message):
     if not ok:raise ValueError(message)
 
-def expected(rom,short=False):
+def expected(rom,short=False,skip_middle_row=False):
     for direction in range(2):
         for bank in (0,4096):
             for start in (0,8,4080,4088):
@@ -32,12 +32,15 @@ def expected(rom,short=False):
                             first=(start+bank_pattern)%256 if direction else 0
                             last=(start+sp_size-1+bank_pattern)%256 if direction else (ram_size-1)%256
                             interior=(start+(rows//2)*8+3+bank_pattern)%256 if direction else 0xa5
+                            if skip_middle_row and rows>2:
+                                # Missing copies leave the guest's destination sentinel.
+                                interior=interior^255 if direction else 0
                             length=(skip<<20)|0xff8
                             yield(first,last,interior,bank+(start+sp_size)%4096,
                                   0x700000+ram_size,length,length,1,0,0)
 
 
-def evaluate(path,rom,short=False):
+def evaluate(path,rom,short=False,skip_middle_row=False):
     cases=416 if short else 94112
     words=10
     width=8
@@ -47,7 +50,7 @@ def evaluate(path,rom,short=False):
             require(f.readline()==f"#VELOCE 1 core=N64 rom_crc32={zlib.crc32(rom):08x} channels=v64debug\n","wrong identity")
             require(f.readline()==f"VELOCE 1 n64 {SUITE}\n","wrong suite")
             require(f.readline()==f"BEGIN data cases={cases} words={words}\n","wrong domain")
-            for index,want in enumerate(expected(rom,short)):
+            for index,want in enumerate(expected(rom,short,skip_middle_row)):
                 row=f.readline();require(re.fullmatch(r"REG r=[0-9a-f]{"+str(words*width)+r"}\n",row),"missing/malformed row")
                 got=tuple(int(row[n:n+width],16) for n in range(6,6+words*width,width))
                 report["observed_cases"]+=1;report["graded_cases"]+=1
@@ -85,12 +88,12 @@ def main():
     if args.skip_middle_row_mutant:
         result=args.artifacts/"skip-middle-row-mutant.result"
         run(args.skip_middle_row_mutant,args.artifacts/(SUITE+".z64"),result)
-        report=evaluate(result,rom)
+        report=evaluate(result,rom,skip_middle_row=True)
+        report["expected_fault"]="skip_middle_row"
         result.with_suffix(".json").write_text(json.dumps(report,indent=2)+"\n")
-        affected=(254*3+509)*16
-        require(report["status"]=="fail" and report["mismatches"]==affected,
-                "middle-row fault did not produce the expected mismatch count")
-        print(f"N64 {SUITE}: rejected middle-row fault in {affected} cases")
+        require(report["status"]=="pass",
+                "middle-row fault output differed from the per-field fault oracle")
+        print(f"N64 {SUITE}: exact middle-row fault confirmed in 20,336 cases")
     short=build(short=True)
     control,path=grade("control",short,True);require(control["status"]=="pass",json.dumps(control))
     badrom=build(short=True,wrong_length=True)

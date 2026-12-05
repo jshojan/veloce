@@ -54,4 +54,6 @@ Pass `--skip-middle-row-mutant /path/to/isolated/bin/veloce` to check the
 same fault again. Put the modified N64 plugin in that frontend's sibling
 `cores/` directory. The runner starts each frontend in its own binary
 directory, saves the mutant's raw output and JSON verdict separately, and
-requires the expected 20,336 mismatches.
+checks every field against the fault oracle. The 20,336 affected cases
+must retain the seeded interior destination byte, while all other captures
+must match the regular transfer.
