@@ -18,6 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('rom', type=Path)
     parser.add_argument('--checkpoint', type=Path, required=True)
+    parser.add_argument('--input-script', type=Path, help='Retail probe input transitions indexed by absolute quantum')
     parser.add_argument('--before-core', type=Path, required=True)
     parser.add_argument('--core', type=Path, default=ROOT/'build/bin/cores/n64.so')
     parser.add_argument('--probe', type=Path, default=ROOT/'build/bin/retail_core_probe')
@@ -34,6 +35,15 @@ def main():
             parser.error('requested CPU is outside this process affinity mask')
         os.sched_setaffinity(0, {args.cpu_affinity})
     paths = (args.rom,args.checkpoint,args.before_core,args.core,args.probe,Path(__file__))
+    if args.input_script is not None:
+        paths += (args.input_script,)
+    input_script = str(args.input_script.resolve()) if args.input_script is not None else '-'
+
+    def probe_command(core):
+        return [str(args.probe.resolve()), str(core.resolve()), str(args.rom.resolve()),
+                str(args.fields), '-', input_script, '--scheduling', 'video-field',
+                '--load-state', str(args.checkpoint.resolve())]
+
     sources = {str(p.resolve()):digest(p) for p in paths}
     args.artifacts.mkdir(parents=True,exist_ok=True)
     observations = {'before': [], 'after': []}
@@ -43,9 +53,7 @@ def main():
         for name in (('before','after') if index%2==0 else ('after','before')):
             core = args.before_core if name=='before' else args.core
             state = args.artifacts/f'{name}-{index}.state'
-            command = [str(args.probe.resolve()),str(core.resolve()),str(args.rom.resolve()),
-                       str(args.fields),'-','-','--scheduling','video-field',
-                       '--load-state',str(args.checkpoint.resolve()),'--save-state',str(state.resolve())]
+            command = probe_command(core) + ['--save-state', str(state.resolve())]
             start = time.perf_counter()
             result = subprocess.run(command,capture_output=True,text=True,timeout=600)
             elapsed = time.perf_counter()-start
@@ -65,9 +73,7 @@ def main():
     # Run the output check separately so fingerprinting does not affect timing.
     fingerprints = {}
     for name, core in (('before',args.before_core),('after',args.core)):
-        command = [str(args.probe.resolve()),str(core.resolve()),str(args.rom.resolve()),
-                   str(args.fields),'-','-','--scheduling','video-field',
-                   '--load-state',str(args.checkpoint.resolve()),'--fingerprint-output','on']
+        command = probe_command(core) + ['--fingerprint-output', 'on']
         result = subprocess.run(command,capture_output=True,text=True,timeout=600,check=True)
         output = json.loads(result.stdout)
         fingerprints[name] = {key:output[key] for key in ('video_fingerprint','audio_fingerprint')}
